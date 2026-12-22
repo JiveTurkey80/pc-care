@@ -4,6 +4,7 @@ mod cleaner;
 mod config;
 mod disk;
 mod extras;
+mod github;
 mod health;
 mod icons;
 mod scheduler;
@@ -399,6 +400,11 @@ fn open_google_search(query: String) -> Result<(), String> {
 }
 
 #[tauri::command]
+async fn github_contributors() -> Result<Vec<github::AboutContributor>, String> {
+    github::list_contributors().await
+}
+
+#[tauri::command]
 fn open_https_url(url: String) -> Result<(), String> {
     let url = url.trim();
     let allowed = [
@@ -681,6 +687,7 @@ fn main() {
             package_icon,
             startup_target_path,
             open_google_search,
+            github_contributors,
             open_https_url,
             get_schedule,
             save_schedule,

@@ -20,6 +20,7 @@ sysinfo = "0.33"
 chrono = { version = "0.4", features = ["serde"] }
 walkdir = "2"
 png = "0.17"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
 windows = { version = "0.57", features = [
   "Win32_Foundation",
   "Win32_Graphics_Dwm",
