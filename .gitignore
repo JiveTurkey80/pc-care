@@ -3,6 +3,7 @@ target/
 src-tauri/target/
 src-tauri/gen/schemas/
 **/*.rs.bk
+release/
 
 # Node / frontend (if added later)
 node_modules/

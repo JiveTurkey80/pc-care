@@ -1,0 +1,34 @@
+---
+description: Keep PC Care pills and theme tokens consistent
+globs: src/**/*.{html,css,js}
+alwaysApply: true
+---
+
+# Keep the PC Care theme neat
+
+Use the existing theme tokens in `src/styles.css`. Do not invent a second look for the same kind of control.
+
+## Pills
+
+Every status label, count badge, and small action chip is a `.pill`.
+
+- Base class: `pill`
+- Color class: `pill-green`, `pill-warn`, `pill-red`, `pill-blue`, or `pill-muted`
+- Shared metrics live in `--pill-size`, `--pill-weight`, `--pill-pad`, and `--pill-radius`
+- An icon, if any, sits inside the same pill, to the right of the label
+
+```html
+<!-- Bad -->
+<span class="status-pill">Disabled</span>
+<span class="tag">NEW</span>
+
+<!-- Good -->
+<span class="pill pill-muted">Disabled</span>
+<span class="pill pill-warn">NEW</span>
+```
+
+Do not add one-off padding, radius, font size, or colors for a single pill. If a new color is needed, add a named `.pill-*` class that uses the theme palette.
+
+## Theme
+
+Reuse `--bg`, `--surface`, `--border`, `--text`, `--muted`, `--accent`, `--success`, `--warn`, and `--danger`. Keep radii, type, and hover states consistent with nearby controls.

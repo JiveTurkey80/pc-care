@@ -1,0 +1,23 @@
+---
+description: Never use a curved left accent bar on cards or panels
+globs: src/**/*.{html,css,js}
+alwaysApply: true
+---
+
+# No curved left accent bars
+
+Do not put a thick colored stripe on the left edge of a card, panel, banner, or row. On a rounded box that stripe follows the corner and reads as a curved line.
+
+Use a uniform border on every side. If a section needs emphasis, tint the header or the card with an existing theme color.
+
+```css
+/* Bad */
+.startup-review {
+  border-left: 3px solid var(--warn);
+}
+
+/* Good */
+.startup-review {
+  border-color: rgba(245, 158, 11, 0.35);
+}
+```

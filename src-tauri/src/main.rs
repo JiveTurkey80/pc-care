@@ -5,8 +5,10 @@ mod config;
 mod disk;
 mod extras;
 mod health;
+mod icons;
 mod scheduler;
 mod startup;
+mod theme;
 mod tools;
 mod updates;
 mod watchdog;
@@ -34,6 +36,7 @@ fn show_main(app: &AppHandle) {
         let _ = w.show();
         let _ = w.unminimize();
         let _ = w.set_focus();
+        theme::keep_dark_titlebar(app);
     }
 }
 
@@ -160,6 +163,13 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
 // ---------------- Commands: health ----------------
 
 #[tauri::command]
+fn get_system_theme(app: AppHandle) -> theme::SystemTheme {
+    let theme = theme::get_system_theme();
+    theme::apply_theme_to_window(&app, &theme);
+    theme
+}
+
+#[tauri::command]
 async fn get_health() -> Result<health::SystemHealth, String> {
     tauri::async_runtime::spawn_blocking(health::get_system_health)
         .await
@@ -167,20 +177,40 @@ async fn get_health() -> Result<health::SystemHealth, String> {
 }
 
 #[tauri::command]
+async fn list_running_apps() -> Result<Vec<health::RunningApp>, String> {
+    tauri::async_runtime::spawn_blocking(health::list_running_apps)
+        .await
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
 async fn update_watched_apps(apps: Vec<String>) -> Result<Vec<String>, String> {
-    let mut cfg = config::load_config();
-    cfg.watched_processes = apps
-        .into_iter()
-        .map(|s| s.trim().to_string())
-        .filter(|s| !s.is_empty())
-        .collect();
-    config::save_config(&cfg)?;
-    Ok(cfg.watched_processes)
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut cfg = config::load_config();
+        cfg.watched_processes = apps
+            .into_iter()
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty())
+            .collect();
+        config::save_config(&cfg)?;
+        Ok(cfg.watched_processes)
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 #[tauri::command]
 async fn set_auto_restart(name: String, enabled: bool) -> Result<Vec<String>, String> {
-    watchdog::set_auto_restart(name, enabled)
+    tauri::async_runtime::spawn_blocking(move || watchdog::set_auto_restart(name, enabled))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn restart_windows() -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(health::restart_windows)
+        .await
+        .map_err(|e| e.to_string())?
 }
 
 #[tauri::command]
@@ -201,7 +231,9 @@ async fn scan_updates() -> Result<Vec<updates::WingetPackage>, String> {
 
 #[tauri::command]
 async fn toggle_exclude(id: String, excluded: bool) -> Result<Vec<String>, String> {
-    updates::toggle_winget_exclude(id, excluded)
+    tauri::async_runtime::spawn_blocking(move || updates::toggle_winget_exclude(id, excluded))
+        .await
+        .map_err(|e| e.to_string())?
 }
 
 #[tauri::command]
@@ -305,7 +337,90 @@ async fn mark_all_startup_known() -> Result<(), String> {
 
 #[tauri::command]
 async fn mark_startup_known(unique_id: String) -> Result<(), String> {
-    startup::mark_startup_item_known(unique_id)
+    tauri::async_runtime::spawn_blocking(move || startup::mark_startup_item_known(unique_id))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn startup_icon(command: String, source: String, raw_key: String) -> Result<Option<String>, String> {
+    tauri::async_runtime::spawn_blocking(move || icons::startup_icon(command, source, raw_key))
+        .await
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn package_icon(name: String, id: String) -> Result<Option<String>, String> {
+    tauri::async_runtime::spawn_blocking(move || icons::package_icon(name, id))
+        .await
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn startup_target_path(command: String, source: String, raw_key: String) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        icons::resolve_startup_target(&command, &source, &raw_key)
+            .map(|path| path.to_string_lossy().to_string())
+            .ok_or_else(|| "Could not find that file.".to_string())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+fn percent_encode_query(s: &str) -> String {
+    let mut out = String::new();
+    for b in s.as_bytes() {
+        match *b {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
+                out.push(*b as char)
+            }
+            b' ' => out.push('+'),
+            _ => out.push_str(&format!("%{:02X}", b)),
+        }
+    }
+    out
+}
+
+#[tauri::command]
+fn open_google_search(query: String) -> Result<(), String> {
+    let query = query.trim();
+    if query.is_empty() || query.len() > 200 {
+        return Err("Invalid search.".to_string());
+    }
+    let url = format!(
+        "https://www.google.com/search?q={}",
+        percent_encode_query(query)
+    );
+    std::process::Command::new("rundll32.exe")
+        .args(["url.dll,FileProtocolHandler", &url])
+        .spawn()
+        .map_err(|e| format!("Could not open the browser: {}", e))?;
+    Ok(())
+}
+
+#[tauri::command]
+fn open_https_url(url: String) -> Result<(), String> {
+    let url = url.trim();
+    let allowed = [
+        "https://github.com/",
+        "https://crates.io/crates/",
+        "https://docs.rs/",
+        "https://www.voidtools.com/",
+        "https://voidtools.com/",
+        "https://windhawk.net/",
+        "https://www.windhawk.net/",
+    ];
+    if url.len() > 180
+        || url.chars().any(|c| c.is_whitespace() || c == '"' || c == '\'')
+        || !allowed.iter().any(|prefix| url.starts_with(prefix))
+    {
+        return Err("That link cannot be opened from here.".to_string());
+    }
+    std::process::Command::new("rundll32.exe")
+        .args(["url.dll,FileProtocolHandler", url])
+        .spawn()
+        .map_err(|e| format!("Could not open the browser: {}", e))?;
+    Ok(())
 }
 
 // ---------------- Commands: schedule ----------------
@@ -333,9 +448,28 @@ async fn save_schedule(
 }
 
 #[tauri::command]
+async fn save_schedule_conditions(
+    ac_only: bool,
+    skip_fullscreen: bool,
+) -> Result<scheduler::ScheduleStatus, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        scheduler::set_schedule_conditions(ac_only, skip_fullscreen)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn clear_maintenance_log() -> Result<scheduler::ScheduleStatus, String> {
+    tauri::async_runtime::spawn_blocking(scheduler::clear_maintenance_log)
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
 async fn run_maintenance_now() -> Result<scheduler::ScheduleStatus, String> {
     tauri::async_runtime::spawn_blocking(|| {
-        scheduler::run_headless_maintenance();
+        scheduler::run_maintenance_now();
         scheduler::get_schedule_status()
     })
     .await
@@ -353,26 +487,42 @@ async fn get_disk_health() -> Result<Vec<disk::DiskHealth>, String> {
 
 #[tauri::command]
 async fn scan_large_files(root: String, min_mb: u64) -> Result<disk::DiskScanResult, String> {
-    tauri::async_runtime::spawn_blocking(move || disk::scan_large_files(root, min_mb, 100))
+    let scan_id = disk::begin_large_file_scan()?;
+    tauri::async_runtime::spawn_blocking(move || disk::scan_large_files(root, min_mb, 100, scan_id))
         .await
         .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+fn stop_large_file_scan() {
+    disk::stop_large_file_scan();
 }
 
 #[tauri::command]
 async fn scan_leftovers() -> Result<Vec<disk::Leftover>, String> {
-    tauri::async_runtime::spawn_blocking(disk::scan_leftovers)
+    let scan_id = disk::begin_leftover_scan()?;
+    tauri::async_runtime::spawn_blocking(move || disk::scan_leftovers(scan_id))
         .await
         .map_err(|e| e.to_string())?
 }
 
 #[tauri::command]
+fn stop_leftover_scan() {
+    disk::stop_leftover_scan();
+}
+
+#[tauri::command]
 async fn ignore_leftover(path: String) -> Result<(), String> {
-    disk::ignore_leftover(path)
+    tauri::async_runtime::spawn_blocking(move || disk::ignore_leftover(path))
+        .await
+        .map_err(|e| e.to_string())?
 }
 
 #[tauri::command]
 async fn reveal_path(path: String) -> Result<(), String> {
-    disk::reveal_path(path)
+    tauri::async_runtime::spawn_blocking(move || disk::reveal_path(path))
+        .await
+        .map_err(|e| e.to_string())?
 }
 
 #[tauri::command]
@@ -386,17 +536,35 @@ async fn recycle_path(path: String) -> Result<(), String> {
 
 #[tauri::command]
 async fn get_settings() -> Result<tools::Settings, String> {
-    Ok(tools::get_settings())
+    tauri::async_runtime::spawn_blocking(tools::get_settings)
+        .await
+        .map_err(|e| e.to_string())
 }
 
 #[tauri::command]
 async fn save_settings(settings: tools::Settings) -> Result<tools::Settings, String> {
-    tools::save_settings(settings)
+    tauri::async_runtime::spawn_blocking(move || tools::save_settings(settings))
+        .await
+        .map_err(|e| e.to_string())?
 }
 
 #[tauri::command]
 async fn create_restore_point() -> Result<String, String> {
     tauri::async_runtime::spawn_blocking(|| tools::create_restore_point("PC Care manual restore point"))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn get_restore_status() -> Result<tools::RestoreStatus, String> {
+    tauri::async_runtime::spawn_blocking(tools::get_restore_status)
+        .await
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn start_integration(name: String) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || tools::start_integration(&name))
         .await
         .map_err(|e| e.to_string())?
 }
@@ -437,8 +605,17 @@ async fn start_task(name: String) -> Result<(), String> {
 }
 
 #[tauri::command]
+async fn list_scheduled_tasks() -> Result<Vec<tools::ScheduledTaskChoice>, String> {
+    tauri::async_runtime::spawn_blocking(tools::list_scheduled_tasks)
+        .await
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
 async fn update_monitored_tasks(names: Vec<String>) -> Result<Vec<String>, String> {
-    tools::update_monitored_tasks(names)
+    tauri::async_runtime::spawn_blocking(move || tools::update_monitored_tasks(names))
+        .await
+        .map_err(|e| e.to_string())?
 }
 
 #[tauri::command]
@@ -467,6 +644,10 @@ fn main() {
         return;
     }
     let start_hidden = args.iter().any(|a| a == "--tray");
+    std::thread::spawn(|| {
+        tools::migrate_autostart();
+        scheduler::ensure_elevated_weekly_task();
+    });
 
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
@@ -474,9 +655,12 @@ fn main() {
         }))
         .plugin(tauri_plugin_notification::init())
         .invoke_handler(tauri::generate_handler![
+            get_system_theme,
             get_health,
+            list_running_apps,
             update_watched_apps,
             set_auto_restart,
+            restart_windows,
             check_now,
             scan_updates,
             toggle_exclude,
@@ -493,22 +677,34 @@ fn main() {
             set_startup_enabled,
             mark_all_startup_known,
             mark_startup_known,
+            startup_icon,
+            package_icon,
+            startup_target_path,
+            open_google_search,
+            open_https_url,
             get_schedule,
             save_schedule,
+            save_schedule_conditions,
+            clear_maintenance_log,
             run_maintenance_now,
             get_disk_health,
             scan_large_files,
+            stop_large_file_scan,
             scan_leftovers,
+            stop_leftover_scan,
             ignore_leftover,
             reveal_path,
             recycle_path,
             get_settings,
             save_settings,
             create_restore_point,
+            get_restore_status,
+            start_integration,
             export_config,
             import_config,
             get_integrations,
             get_task_monitors,
+            list_scheduled_tasks,
             start_task,
             update_monitored_tasks,
             reconnect_drive,
@@ -520,7 +716,8 @@ fn main() {
             if !start_hidden {
                 show_main(&handle);
             }
-            spawn_background(handle);
+            spawn_background(handle.clone());
+            theme::watch_system_theme(handle);
             Ok(())
         })
         .on_window_event(|window, event| {
@@ -528,6 +725,11 @@ fn main() {
                 if window.label() == "main" && config::load_config().close_to_tray {
                     api.prevent_close();
                     let _ = window.hide();
+                }
+            }
+            if let WindowEvent::Focused(true) = event {
+                if window.label() == "main" {
+                    theme::keep_dark_titlebar(window.app_handle());
                 }
             }
         })

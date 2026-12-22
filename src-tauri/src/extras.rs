@@ -1,5 +1,5 @@
 //! Update history, winget pinning, and shared winget table parsing.
-use crate::config::{app_data_dir, run_hidden_command};
+use crate::config::{app_data_dir, is_winget_id, run_hidden_command};
 use chrono::Local;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -150,6 +150,9 @@ fn last_useful_line(out: &str, err: &str) -> String {
 }
 
 pub fn pin_package(id: &str) -> Result<(), String> {
+    if !is_winget_id(id) {
+        return Err("Invalid package id.".to_string());
+    }
     let (ok, out, err) = run_hidden_command(
         "winget",
         &["pin", "add", "--id", id, "--exact", "--accept-source-agreements", "--force"],
@@ -162,6 +165,9 @@ pub fn pin_package(id: &str) -> Result<(), String> {
 }
 
 pub fn unpin_package(id: &str) -> Result<(), String> {
+    if !is_winget_id(id) {
+        return Err("Invalid package id.".to_string());
+    }
     let (ok, out, err) = run_hidden_command("winget", &["pin", "remove", "--id", id, "--exact"])?;
     if ok {
         Ok(())

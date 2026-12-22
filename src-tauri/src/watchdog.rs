@@ -1,5 +1,7 @@
 //! Auto-restart watchdog for background apps (FanControl, RTSS, etc).
-use crate::config::{append_log, load_config, run_hidden_command, save_config};
+use crate::config::{
+    append_log, learned_exe_matches, load_config, norm_process_name, run_hidden_command, save_config,
+};
 use std::collections::{HashMap, HashSet};
 use std::os::windows::process::CommandExt;
 use std::path::Path;
@@ -14,20 +16,25 @@ static SEEN_RUNNING: OnceLock<Mutex<HashSet<String>>> = OnceLock::new();
 const DETACHED_PROCESS: u32 = 0x0000_0008;
 
 pub fn norm(s: &str) -> String {
-    s.trim().to_lowercase().trim_end_matches(".exe").to_string()
+    norm_process_name(s)
 }
 
-fn restart_app(name: &str, path: Option<&String>) -> Result<String, String> {
+fn restart_app(name: &str, path: Option<&String>, allow_task: bool) -> Result<String, String> {
     let task = name.trim().trim_end_matches(".exe").to_string();
 
-    // Prefer a Scheduled Task with the same name (handles apps that need elevation).
-    if let Ok((true, _, _)) = run_hidden_command("schtasks", &["/Query", "/TN", &task]) {
-        if let Ok((true, _, _)) = run_hidden_command("schtasks", &["/Run", "/TN", &task]) {
-            return Ok(format!("started via Scheduled Task '{}'", task));
+    // Only start a same-named task when the user already monitors that task.
+    if allow_task {
+        if let Ok((true, _, _)) = run_hidden_command("schtasks", &["/Query", "/TN", &task]) {
+            if let Ok((true, _, _)) = run_hidden_command("schtasks", &["/Run", "/TN", &task]) {
+                return Ok(format!("started via Scheduled Task '{}'", task));
+            }
         }
     }
 
     let p = path.ok_or_else(|| "exe path not learned yet (app must run once while PC Care is open)".to_string())?;
+    if !learned_exe_matches(name, p) {
+        return Err(format!("refusing to launch untrusted path for {}", name));
+    }
     let parent = Path::new(p).parent().map(|x| x.to_path_buf());
     let mut cmd = Command::new(p);
     if let Some(dir) = parent {
@@ -66,8 +73,8 @@ pub fn tick() -> Vec<String> {
     for app in cfg.watched_processes.clone() {
         let key = norm(&app);
         if let Some(path) = running.get(&key) {
-            seen.lock().unwrap().insert(key.clone());
-            if !path.is_empty() && cfg.known_app_paths.get(&key) != Some(path) {
+            seen.lock().unwrap_or_else(|e| e.into_inner()).insert(key.clone());
+            if learned_exe_matches(&app, path) && cfg.known_app_paths.get(&key) != Some(path) {
                 cfg.known_app_paths.insert(key.clone(), path.clone());
                 changed = true;
             }
@@ -75,13 +82,13 @@ pub fn tick() -> Vec<String> {
         }
 
         let wants_restart = cfg.auto_restart_apps.iter().any(|a| norm(a) == key);
-        let was_seen = seen.lock().unwrap().contains(&key);
+        let was_seen = seen.lock().unwrap_or_else(|e| e.into_inner()).contains(&key);
         if !wants_restart || !was_seen {
             continue;
         }
 
         {
-            let mut guard = last.lock().unwrap();
+            let mut guard = last.lock().unwrap_or_else(|e| e.into_inner());
             if let Some(t) = guard.get(&key) {
                 if t.elapsed() < Duration::from_secs(300) {
                     continue;
@@ -90,7 +97,11 @@ pub fn tick() -> Vec<String> {
             guard.insert(key.clone(), Instant::now());
         }
 
-        match restart_app(&app, cfg.known_app_paths.get(&key)) {
+        let allow_task = cfg
+            .monitored_tasks
+            .iter()
+            .any(|task| norm(task) == key);
+        match restart_app(&app, cfg.known_app_paths.get(&key), allow_task) {
             Ok(how) => {
                 append_log(&format!("Watchdog: {} was not running; {}", app, how));
                 events.push(format!("{} had stopped and was restarted", app));
@@ -108,6 +119,9 @@ pub fn tick() -> Vec<String> {
 pub fn set_auto_restart(name: String, enabled: bool) -> Result<Vec<String>, String> {
     let mut cfg = load_config();
     let key = norm(&name);
+    if !cfg.watched_processes.iter().any(|watched| norm(watched) == key) {
+        return Err("That app is not in the watched list.".to_string());
+    }
     cfg.auto_restart_apps.retain(|a| norm(a) != key);
     if enabled {
         cfg.auto_restart_apps.push(name);
