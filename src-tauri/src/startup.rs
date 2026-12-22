@@ -1,8 +1,13 @@
-use crate::config::{append_log, load_config, ps_quote, run_powershell, save_config};
+use crate::config::{
+    append_log, canonical_existing, is_reparse_point, load_config, path_key, run_powershell,
+    save_config, CREATE_NO_WINDOW,
+};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::fs;
+use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
+use std::process::Command;
 use winreg::enums::*;
 use winreg::RegKey;
 
@@ -131,6 +136,7 @@ fn scan_scheduled_tasks(out: &mut Vec<StartupItem>) {
 $tasks = Get-ScheduledTask -ErrorAction SilentlyContinue | Where-Object {
     $_.TaskPath -notlike '\Microsoft\*' -and
     $_.TaskName -ne 'PCCareWeeklyMaintenance' -and
+    $_.TaskName -ne 'PCCareAutostart' -and
     ($_.Triggers | Where-Object { $_.CimClass.CimClassName -match 'Logon|Boot' })
 } | ForEach-Object {
     $act = ($_.Actions | ForEach-Object { "$($_.Execute) $($_.Arguments)".Trim() }) -join '; '
@@ -265,16 +271,159 @@ pub fn mark_startup_item_known(unique_id: String) -> Result<(), String> {
     Ok(())
 }
 
-fn split_task(raw_key: &str) -> (String, String) {
-    match raw_key.rfind('\\') {
-        Some(idx) => (raw_key[..=idx].to_string(), raw_key[idx + 1..].to_string()),
-        None => ("\\".to_string(), raw_key.to_string()),
+fn startup_folder_roots() -> Vec<PathBuf> {
+    let mut roots = Vec::new();
+    if let Ok(appdata) = std::env::var("APPDATA") {
+        roots.push(PathBuf::from(appdata).join(r"Microsoft\Windows\Start Menu\Programs\Startup"));
+    }
+    roots.push(PathBuf::from(
+        r"C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Startup",
+    ));
+    roots
+}
+
+fn verified_startup_shortcut(raw_key: &str) -> Result<PathBuf, String> {
+    let path = Path::new(raw_key);
+    if !path.exists() {
+        return Err("That startup shortcut is no longer present.".to_string());
+    }
+    if is_reparse_point(path) {
+        return Err("Startup links and junctions cannot be removed from here.".to_string());
+    }
+    let resolved = canonical_existing(path)?;
+    let parent = resolved
+        .parent()
+        .ok_or_else(|| "Invalid startup shortcut path".to_string())?;
+    for root in startup_folder_roots() {
+        if let Ok(allowed) = canonical_existing(&root) {
+            if path_key(parent) == path_key(&allowed) {
+                return Ok(resolved);
+            }
+        }
+    }
+    Err("That file is not inside a Windows startup folder.".to_string())
+}
+
+fn missing_startup_item() -> String {
+    "That startup item is no longer in the current scan. Rescan and try again.".to_string()
+}
+
+fn reg_value_exists(root: winreg::HKEY, subkey: &str, name: &str) -> bool {
+    let hive = RegKey::predef(root);
+    hive.open_subkey(subkey)
+        .ok()
+        .and_then(|key| key.get_raw_value(name).ok())
+        .is_some()
+}
+
+fn file_directly_in_dir(raw_key: &str, dir: &Path) -> bool {
+    let path = Path::new(raw_key);
+    if !path.is_file() {
+        return false;
+    }
+    match (canonical_existing(path), canonical_existing(dir)) {
+        (Ok(resolved), Ok(allowed)) => resolved
+            .parent()
+            .map(|parent| path_key(parent) == path_key(&allowed))
+            .unwrap_or(false),
+        _ => false,
+    }
+}
+
+fn decode_task_text(bytes: &[u8]) -> String {
+    let utf16 = bytes.starts_with(&[0xFF, 0xFE])
+        || (bytes.len() >= 4 && bytes[1] == 0 && bytes[3] == 0);
+    if utf16 {
+        let start = if bytes.starts_with(&[0xFF, 0xFE]) { 2 } else { 0 };
+        let units: Vec<u16> = bytes[start..]
+            .chunks_exact(2)
+            .map(|chunk| u16::from_le_bytes([chunk[0], chunk[1]]))
+            .collect();
+        String::from_utf16_lossy(&units)
+    } else {
+        String::from_utf8_lossy(bytes).into_owned()
+    }
+}
+
+fn run_schtasks(args: &[&str]) -> Result<(bool, Vec<u8>, String), String> {
+    let output = Command::new("schtasks.exe")
+        .args(args)
+        .creation_flags(CREATE_NO_WINDOW)
+        .output()
+        .map_err(|e| format!("Failed to run schtasks: {}", e))?;
+    let stderr = decode_task_text(&output.stderr).trim().to_string();
+    Ok((output.status.success(), output.stdout, stderr))
+}
+
+fn scheduled_task_protected(raw_key: &str) -> bool {
+    let key = raw_key.to_lowercase();
+    key.contains(r"\microsoft\")
+        || key.ends_with("pccareweeklymaintenance")
+        || key.ends_with("pccareautostart")
+}
+
+fn scheduled_startup_task_present(raw_key: &str) -> bool {
+    if scheduled_task_protected(raw_key) {
+        return false;
+    }
+    let Ok((true, xml, _)) = run_schtasks(&["/Query", "/TN", raw_key, "/XML"]) else {
+        return false;
+    };
+    let xml = decode_task_text(&xml).to_ascii_lowercase();
+    xml.contains("<logontrigger") || xml.contains("<boottrigger")
+}
+
+fn schtasks_error(stdout: &[u8], stderr: String) -> String {
+    if !stderr.is_empty() {
+        stderr
+    } else {
+        decode_task_text(stdout).trim().to_string()
+    }
+}
+
+fn require_known_startup_item(source: &str, raw_key: &str) -> Result<(), String> {
+    let found = match source {
+        "HKCU Run" => reg_value_exists(
+            HKEY_CURRENT_USER,
+            r"Software\Microsoft\Windows\CurrentVersion\Run",
+            raw_key,
+        ),
+        "HKLM Run" => reg_value_exists(
+            HKEY_LOCAL_MACHINE,
+            r"SOFTWARE\Microsoft\Windows\CurrentVersion\Run",
+            raw_key,
+        ),
+        "HKLM Run (32-bit)" => reg_value_exists(
+            HKEY_LOCAL_MACHINE,
+            r"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Run",
+            raw_key,
+        ),
+        "Startup Folder" => std::env::var("APPDATA")
+            .ok()
+            .map(|appdata| {
+                file_directly_in_dir(
+                    raw_key,
+                    &PathBuf::from(appdata).join(r"Microsoft\Windows\Start Menu\Programs\Startup"),
+                )
+            })
+            .unwrap_or(false),
+        "Common Startup Folder" => file_directly_in_dir(
+            raw_key,
+            Path::new(r"C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Startup"),
+        ),
+        "Scheduled Task" => scheduled_startup_task_present(raw_key),
+        _ => false,
+    };
+    if found {
+        Ok(())
+    } else {
+        Err(missing_startup_item())
     }
 }
 
 fn friendly_admin_error(e: String) -> String {
     if e.to_lowercase().contains("denied") {
-        "Requires Administrator privileges. Click 'Relaunch as Admin' in the sidebar.".to_string()
+        "Requires Administrator privileges.".to_string()
     } else {
         e
     }
@@ -303,28 +452,38 @@ fn write_approved(subkey: &str, name: &str, enabled: bool) -> Result<(), String>
     .map_err(|e| format!("Failed to update startup state: {}", e))
 }
 
+fn set_scheduled_task_enabled(raw_key: &str, enabled: bool) -> Result<(), String> {
+    if scheduled_task_protected(raw_key) {
+        return Err("That scheduled task is protected.".to_string());
+    }
+    if !scheduled_startup_task_present(raw_key) {
+        return Err(missing_startup_item());
+    }
+    let flag = if enabled { "/ENABLE" } else { "/DISABLE" };
+    let (ok, stdout, stderr) = run_schtasks(&["/Change", "/TN", raw_key, flag])?;
+    if ok {
+        Ok(())
+    } else {
+        Err(friendly_admin_error(schtasks_error(&stdout, stderr)))
+    }
+}
+
 pub fn set_startup_enabled(source: String, raw_key: String, enabled: bool) -> Result<(), String> {
+    if source != "Scheduled Task" {
+        require_known_startup_item(&source, &raw_key)?;
+    }
     match source.as_str() {
         "HKCU Run" | "HKLM Run" => write_approved(APPROVED_RUN, &raw_key, enabled)?,
         "HKLM Run (32-bit)" => write_approved(APPROVED_RUN32, &raw_key, enabled)?,
         "Startup Folder" | "Common Startup Folder" => {
-            let file = Path::new(&raw_key)
+            let verified = verified_startup_shortcut(&raw_key)?;
+            let file = verified
                 .file_name()
                 .map(|f| f.to_string_lossy().to_string())
                 .ok_or_else(|| "Invalid startup shortcut path".to_string())?;
             write_approved(APPROVED_FOLDER, &file, enabled)?;
         }
-        "Scheduled Task" => {
-            let (path, name) = split_task(&raw_key);
-            let verb = if enabled { "Enable" } else { "Disable" };
-            let script = format!(
-                "{}-ScheduledTask -TaskPath '{}' -TaskName '{}' -ErrorAction Stop | Out-Null",
-                verb,
-                ps_quote(&path),
-                ps_quote(&name)
-            );
-            run_powershell(&script).map_err(friendly_admin_error)?;
-        }
+        "Scheduled Task" => set_scheduled_task_enabled(&raw_key, enabled)?,
         _ => return Err(format!("Unsupported startup source: {}", source)),
     }
 
@@ -338,6 +497,7 @@ pub fn set_startup_enabled(source: String, raw_key: String, enabled: bool) -> Re
 }
 
 pub fn remove_startup_item(source: String, raw_key: String) -> Result<(), String> {
+    require_known_startup_item(&source, &raw_key)?;
     match source.as_str() {
         "HKCU Run" => {
             let hkcu = RegKey::predef(HKEY_CURRENT_USER);
@@ -357,7 +517,7 @@ pub fn remove_startup_item(source: String, raw_key: String) -> Result<(), String
                     r"SOFTWARE\Microsoft\Windows\CurrentVersion\Run",
                     KEY_SET_VALUE,
                 )
-                .map_err(|_| "Requires Administrator privileges. Click 'Relaunch as Admin' in the sidebar.".to_string())?;
+                .map_err(|_| "Requires Administrator privileges.".to_string())?;
             key.delete_value(&raw_key)
                 .map_err(|e| format!("Failed to remove {}: {}", raw_key, e))?;
         }
@@ -368,22 +528,23 @@ pub fn remove_startup_item(source: String, raw_key: String) -> Result<(), String
                     r"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Run",
                     KEY_SET_VALUE,
                 )
-                .map_err(|_| "Requires Administrator privileges. Click 'Relaunch as Admin' in the sidebar.".to_string())?;
+                .map_err(|_| "Requires Administrator privileges.".to_string())?;
             key.delete_value(&raw_key)
                 .map_err(|e| format!("Failed to remove {}: {}", raw_key, e))?;
         }
         "Startup Folder" | "Common Startup Folder" => {
-            fs::remove_file(&raw_key)
+            let verified = verified_startup_shortcut(&raw_key)?;
+            fs::remove_file(&verified)
                 .map_err(|e| format!("Failed to delete shortcut (may require Admin): {}", e))?;
         }
         "Scheduled Task" => {
-            let (task_path, task_name) = split_task(&raw_key);
-            let script = format!(
-                "Unregister-ScheduledTask -TaskPath '{}' -TaskName '{}' -Confirm:$false -ErrorAction Stop",
-                ps_quote(&task_path),
-                ps_quote(&task_name)
-            );
-            run_powershell(&script).map_err(friendly_admin_error)?;
+            if scheduled_task_protected(&raw_key) {
+                return Err("That scheduled task is protected.".to_string());
+            }
+            let (ok, stdout, stderr) = run_schtasks(&["/Delete", "/TN", &raw_key, "/F"])?;
+            if !ok {
+                return Err(friendly_admin_error(schtasks_error(&stdout, stderr)));
+            }
         }
         _ => return Err(format!("Unsupported startup source: {}", source)),
     }

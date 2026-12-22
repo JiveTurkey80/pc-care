@@ -1,4 +1,4 @@
-use crate::config::{append_log, load_config, run_hidden_command, save_config};
+use crate::config::{append_log, is_winget_id, load_config, run_hidden_command, save_config};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter};
 
@@ -122,6 +122,9 @@ pub fn scan_winget_updates() -> Result<Vec<WingetPackage>, String> {
 }
 
 pub fn toggle_winget_exclude(id: String, excluded: bool) -> Result<Vec<String>, String> {
+    if !is_winget_id(&id) {
+        return Err("Invalid package id.".to_string());
+    }
     let mut cfg = load_config();
     cfg.excluded_winget_ids
         .retain(|existing| !existing.eq_ignore_ascii_case(&id));
@@ -137,6 +140,7 @@ pub fn upgrade_packages(
     ids: Vec<String>,
     force: bool,
 ) -> UpdateRunSummary {
+    let ids: Vec<String> = ids.into_iter().filter(|id| is_winget_id(id)).collect();
     let total = ids.len();
     let mut succeeded = Vec::new();
     let mut failed = Vec::new();
@@ -209,7 +213,7 @@ pub fn upgrade_packages(
                         })
                         .collect();
                     let start = useful.len().saturating_sub(2);
-                    useful[start..].join(" — ")
+                    useful[start..].join(" | ")
                 };
                 let msg = if !err.trim().is_empty() {
                     extract_msg(&err)

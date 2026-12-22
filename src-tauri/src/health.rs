@@ -1,6 +1,7 @@
-use crate::config::{load_config, run_powershell};
+use crate::config::{load_config, norm_process_name, run_powershell};
 use serde::{Deserialize, Serialize};
-use sysinfo::System;
+use std::collections::HashMap;
+use sysinfo::{ProcessRefreshKind, ProcessesToUpdate, System, UpdateKind};
 use winreg::enums::*;
 use winreg::RegKey;
 
@@ -22,6 +23,13 @@ pub struct WatchedAppStatus {
     pub running: bool,
     pub auto_restart: bool,
     pub path_known: bool,
+    pub path: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct RunningApp {
+    pub name: String,
+    pub path: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -205,6 +213,7 @@ pub fn get_system_health() -> SystemHealth {
                     .iter()
                     .any(|a| crate::watchdog::norm(a) == needle),
                 path_known: cfg.known_app_paths.contains_key(&needle),
+                path: cfg.known_app_paths.get(&needle).cloned(),
             }
         })
         .collect();
@@ -226,4 +235,63 @@ pub fn get_system_health() -> SystemHealth {
         total_bytes_freed: cfg.total_bytes_freed,
         last_cleanup_at: cfg.last_cleanup_at,
     }
+}
+
+pub fn list_running_apps() -> Vec<RunningApp> {
+    let mut sys = System::new();
+    sys.refresh_processes_specifics(
+        ProcessesToUpdate::All,
+        true,
+        ProcessRefreshKind::nothing().with_exe(UpdateKind::Always),
+    );
+
+    let mut apps: HashMap<String, RunningApp> = HashMap::new();
+    for process in sys.processes().values() {
+        let raw_name = process.name().to_string_lossy();
+        let key = norm_process_name(&raw_name);
+        if key.is_empty() || key == "pc-care" || key == "idle" || key == "system" {
+            continue;
+        }
+        let path = process
+            .exe()
+            .map(|exe| exe.to_string_lossy().to_string())
+            .filter(|exe| !exe.is_empty());
+        let trimmed = raw_name.trim();
+        let display = if trimmed.len() >= 4 && trimmed[trimmed.len() - 4..].eq_ignore_ascii_case(".exe")
+        {
+            trimmed[..trimmed.len() - 4].to_string()
+        } else {
+            trimmed.to_string()
+        };
+        match apps.get(&key) {
+            Some(existing) if existing.path.is_some() || path.is_none() => {}
+            _ => {
+                apps.insert(
+                    key,
+                    RunningApp {
+                        name: if display.is_empty() {
+                            raw_name.trim().to_string()
+                        } else {
+                            display
+                        },
+                        path,
+                    },
+                );
+            }
+        }
+    }
+
+    let mut list: Vec<RunningApp> = apps.into_values().collect();
+    list.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
+    list
+}
+
+pub fn restart_windows() -> Result<(), String> {
+    use std::os::windows::process::CommandExt;
+    std::process::Command::new("shutdown.exe")
+        .args(["/r", "/t", "0"])
+        .creation_flags(crate::config::CREATE_NO_WINDOW)
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| format!("Could not restart Windows: {e}"))
 }

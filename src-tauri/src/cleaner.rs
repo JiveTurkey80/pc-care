@@ -1,4 +1,7 @@
-use crate::config::{append_log, load_config, run_powershell, save_config};
+use crate::config::{
+    append_log, canonical_existing, is_forbidden_clean_root, is_reparse_point, is_under_or_equal,
+    load_config, path_key, run_powershell, save_config,
+};
 use chrono::Local;
 use serde::{Deserialize, Serialize};
 use std::fs;
@@ -24,30 +27,117 @@ pub struct CleanupResult {
     pub total_lifetime_freed: u64,
 }
 
+fn existing_canonical(path: PathBuf) -> Option<PathBuf> {
+    if path.as_os_str().is_empty() || !path.exists() || is_reparse_point(&path) {
+        return None;
+    }
+    canonical_existing(&path).ok()
+}
+
+fn safe_user_temp() -> Option<PathBuf> {
+    let raw = std::env::var("TEMP")
+        .ok()
+        .filter(|s| !s.trim().is_empty())
+        .or_else(|| std::env::var("TMP").ok())?;
+    let resolved = existing_canonical(PathBuf::from(raw))?;
+    if is_forbidden_clean_root(&resolved) {
+        append_log(&format!(
+            "Skipped user temp cleanup because TEMP resolved to a protected folder: {}",
+            resolved.display()
+        ));
+        return None;
+    }
+    let last = resolved
+        .file_name()
+        .map(|n| n.to_string_lossy().to_lowercase())
+        .unwrap_or_default();
+    let local_temp = std::env::var("LOCALAPPDATA")
+        .ok()
+        .and_then(|local| existing_canonical(PathBuf::from(local).join("Temp")));
+    let looks_like_temp = last == "temp" || last == "tmp";
+    let under_local_temp = local_temp
+        .as_ref()
+        .map(|root| is_under_or_equal(&resolved, root))
+        .unwrap_or(false);
+    if looks_like_temp || under_local_temp {
+        Some(resolved)
+    } else {
+        append_log(&format!(
+            "Skipped user temp cleanup because TEMP does not look like a temp folder: {}",
+            resolved.display()
+        ));
+        None
+    }
+}
+
+fn safe_child(base: &Path, child: &Path) -> Option<PathBuf> {
+    let resolved_base = existing_canonical(base.to_path_buf())?;
+    let resolved_child = existing_canonical(child.to_path_buf())?;
+    if is_forbidden_clean_root(&resolved_child) {
+        return None;
+    }
+    if path_key(&resolved_child) == path_key(&resolved_base) {
+        return None;
+    }
+    if is_under_or_equal(&resolved_child, &resolved_base) {
+        Some(resolved_child)
+    } else {
+        None
+    }
+}
+
 fn category_paths(id: &str) -> Vec<PathBuf> {
-    let temp = std::env::var("TEMP").unwrap_or_default();
     let local = std::env::var("LOCALAPPDATA").unwrap_or_default();
     let profile = std::env::var("USERPROFILE").unwrap_or_default();
+    let windir = std::env::var("SystemRoot").unwrap_or_else(|_| r"C:\Windows".to_string());
 
-    match id {
-        "user_temp" => vec![PathBuf::from(temp)],
-        "windows_temp" => vec![PathBuf::from(r"C:\Windows\Temp")],
-        "shader_cache" => vec![
-            PathBuf::from(&local).join("D3DSCache"),
-            PathBuf::from(&local).join(r"NVIDIA\DXCache"),
-            PathBuf::from(&local).join(r"AMD\DxCache"),
-        ],
-        "windows_update" => vec![PathBuf::from(r"C:\Windows\SoftwareDistribution\Download")],
-        "dev_caches" => vec![
-            PathBuf::from(&local).join("npm-cache"),
-            PathBuf::from(&local).join(r"pip\Cache"),
-            PathBuf::from(&profile).join(r".cargo\registry\cache"),
-        ],
+    let paths = match id {
+        "user_temp" => safe_user_temp().into_iter().collect(),
+        "windows_temp" => safe_child(
+            Path::new(&windir),
+            &PathBuf::from(&windir).join("Temp"),
+        )
+        .into_iter()
+        .collect(),
+        "shader_cache" => {
+            let base = PathBuf::from(&local);
+            [
+                base.join("D3DSCache"),
+                base.join(r"NVIDIA\DXCache"),
+                base.join(r"AMD\DxCache"),
+            ]
+            .into_iter()
+            .filter_map(|p| safe_child(&base, &p))
+            .collect()
+        }
+        "windows_update" => safe_child(
+            Path::new(&windir),
+            &PathBuf::from(&windir).join(r"SoftwareDistribution\Download"),
+        )
+        .into_iter()
+        .collect(),
+        "dev_caches" => {
+            let local_base = PathBuf::from(&local);
+            let profile_base = PathBuf::from(&profile);
+            let mut out = Vec::new();
+            if let Some(p) = safe_child(&local_base, &local_base.join("npm-cache")) {
+                out.push(p);
+            }
+            if let Some(p) = safe_child(&local_base, &local_base.join(r"pip\Cache")) {
+                out.push(p);
+            }
+            if let Some(p) = safe_child(&profile_base, &profile_base.join(r".cargo\registry\cache")) {
+                out.push(p);
+            }
+            out
+        }
         _ => Vec::new(),
-    }
-    .into_iter()
-    .filter(|p| !p.as_os_str().is_empty() && p.exists())
-    .collect()
+    };
+
+    paths
+        .into_iter()
+        .filter(|p| p.exists() && !is_reparse_point(p) && !is_forbidden_clean_root(p))
+        .collect()
 }
 
 fn measure_paths(paths: &[PathBuf]) -> (u64, u64) {
@@ -55,6 +145,9 @@ fn measure_paths(paths: &[PathBuf]) -> (u64, u64) {
     let mut count = 0u64;
     for root in paths {
         for entry in WalkDir::new(root).into_iter().filter_map(|e| e.ok()) {
+            if entry.file_type().is_symlink() || is_reparse_point(entry.path()) {
+                continue;
+            }
             if entry.file_type().is_file() {
                 if let Ok(meta) = entry.metadata() {
                     bytes = bytes.saturating_add(meta.len());
@@ -96,6 +189,10 @@ fn clean_directory_contents(root: &Path) -> (u64, u64, u64) {
     let mut dirs: Vec<PathBuf> = Vec::new();
     for entry in WalkDir::new(root).min_depth(1).into_iter().filter_map(|e| e.ok()) {
         let path = entry.path().to_path_buf();
+        if entry.file_type().is_symlink() || is_reparse_point(&path) {
+            skipped = skipped.saturating_add(1);
+            continue;
+        }
         if entry.file_type().is_file() {
             let size = entry.metadata().map(|m| m.len()).unwrap_or(0);
             match fs::remove_file(&path) {
@@ -144,7 +241,7 @@ pub fn scan_cleanup_categories() -> Vec<CleanupCategory> {
             "windows_temp",
             "Windows System Temp",
             "Temporary files in C:\\Windows\\Temp (some require Admin)",
-            true,
+            false,
         ),
         (
             "windows_update",
@@ -196,6 +293,18 @@ pub fn run_cleanup(category_ids: Vec<String>) -> Result<CleanupResult, String> {
     let mut files_skipped = 0u64;
 
     for id in &category_ids {
+        if ![
+            "user_temp",
+            "recycle_bin",
+            "shader_cache",
+            "windows_temp",
+            "windows_update",
+            "dev_caches",
+        ]
+        .contains(&id.as_str())
+        {
+            continue;
+        }
         if id == "recycle_bin" {
             let (before_bytes, before_count) = measure_recycle_bin();
             if before_count > 0 {
