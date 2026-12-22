@@ -345,6 +345,36 @@ async function aboutVersion() {
   }
 }
 
+function renderAboutContributors(people) {
+  const list = document.getElementById("about-people");
+  if (!list || !Array.isArray(people) || people.length === 0) return;
+  const ordered = [...people].sort((a, b) => {
+    const aOwner = String(a.login || "").toLowerCase() === "jiveturkey80";
+    const bOwner = String(b.login || "").toLowerCase() === "jiveturkey80";
+    if (aOwner === bOwner) return 0;
+    return aOwner ? -1 : 1;
+  });
+  list.innerHTML = ordered
+    .map((person) => {
+      const name = person.name || person.login || "Contributor";
+      const url = person.url || "";
+      const avatar = person.avatar
+        ? `<img class="about-person-avatar" src="${escapeHtml(person.avatar)}" alt="" width="28" height="28" />`
+        : "";
+      return `<li><button type="button" class="about-person-link" data-open-url="${escapeHtml(url)}" title="Open ${escapeHtml(name)}'s GitHub page.">${avatar}<span>${escapeHtml(name)}</span></button></li>`;
+    })
+    .join("");
+}
+
+async function loadAboutContributors() {
+  try {
+    const people = await invoke("github_contributors");
+    renderAboutContributors(people);
+  } catch {
+    // Keep the bundled contributor list if GitHub cannot be reached.
+  }
+}
+
 async function loadAbout() {
   const versionEl = document.getElementById("about-version");
   if (!versionEl) return;
@@ -352,6 +382,7 @@ async function loadAbout() {
   versionEl.innerHTML = `<span>V${escapeHtml(version)}</span>`;
   versionEl.title = `This copy of PC Care is version ${version}.`;
   filterAboutLibraries();
+  loadAboutContributors();
 }
 
 document.getElementById("btn-copy-system-info")?.addEventListener("click", async () => {
