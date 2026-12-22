@@ -1,0 +1,24 @@
+# Rust / Tauri build outputs
+target/
+src-tauri/target/
+src-tauri/gen/schemas/
+**/*.rs.bk
+
+# Node / frontend (if added later)
+node_modules/
+dist/
+
+# Environment & signing keys
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+*.p12
+
+# OS & IDE files
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vscode/
+.idea/

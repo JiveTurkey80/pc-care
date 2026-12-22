@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PC Care</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="m9 12 2 2 4-4"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-name">PC Care</div>
+          <div class="brand-sub">Native Maintenance</div>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <button class="nav-item active" data-tab="overview">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          <span>Overview</span>
+        </button>
+        <button class="nav-item" data-tab="updates">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span>App Updates</span>
+          <span class="nav-badge hidden" id="badge-updates">0</span>
+        </button>
+        <button class="nav-item" data-tab="cleaner">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+          <span>Cleaner</span>
+        </button>
+        <button class="nav-item" data-tab="startup">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          <span>Startup Watchdog</span>
+          <span class="nav-badge warn hidden" id="badge-startup">0</span>
+        </button>
+        <button class="nav-item" data-tab="schedule">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          <span>Weekly Schedule</span>
+        </button>
+        <button class="nav-item" data-tab="disk">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.7 4 3 9 3s9-1.3 9-3V5"/><path d="M3 12c0 1.7 4 3 9 3s9-1.3 9-3"/></svg>
+          <span>Disk Tools</span>
+        </button>
+        <button class="nav-item" data-tab="tools">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+          <span>Tools &amp; Health</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div id="admin-status" class="admin-pill">Checking privileges...</div>
+        <button id="btn-relaunch-admin" class="btn btn-subtle btn-full hidden">
+          Relaunch as Admin
+        </button>
+      </div>
+    </aside>
+
+    <main class="content">
+      <!-- OVERVIEW TAB -->
+      <section class="tab-panel active" id="tab-overview">
+        <header class="page-header">
+          <div>
+            <h1>System Overview</h1>
+            <p class="subtitle" id="overview-subtitle">Loading system telemetry...</p>
+          </div>
+          <button class="btn btn-secondary" id="btn-refresh-health">Refresh</button>
+        </header>
+
+        <div id="reboot-banner" class="alert-banner hidden">
+          <strong>Restart Recommended:</strong> <span id="reboot-reasons"></span>
+        </div>
+
+        <div class="stat-grid">
+          <div class="card stat-card">
+            <div class="stat-label">Memory Usage</div>
+            <div class="stat-value" id="stat-ram">--</div>
+            <div class="progress-track"><div class="progress-fill" id="bar-ram" style="width:0%"></div></div>
+            <div class="stat-meta" id="stat-ram-meta">--</div>
+          </div>
+          <div class="card stat-card">
+            <div class="stat-label">System Uptime</div>
+            <div class="stat-value" id="stat-uptime">--</div>
+            <div class="stat-meta" id="stat-os">--</div>
+          </div>
+          <div class="card stat-card">
+            <div class="stat-label">Lifetime Space Freed</div>
+            <div class="stat-value accent" id="stat-freed">0 MB</div>
+            <div class="stat-meta" id="stat-last-clean">Never cleaned yet</div>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="card">
+            <div class="card-header">
+              <h2>Drives</h2>
+            </div>
+            <div id="drives-list" class="drives-list">
+              <div class="empty-state">Scanning drives...</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>Watched Background Apps</h2>
+              <button class="btn btn-ghost btn-sm" id="btn-edit-watched">Edit</button>
+            </div>
+            <div id="watched-list" class="watched-list"></div>
+            <div id="watched-editor" class="watched-editor hidden">
+              <input type="text" id="watched-input" placeholder="Comma-separated process names (e.g. Everything, FanControl)" />
+              <div class="row-actions">
+                <button class="btn btn-primary btn-sm" id="btn-save-watched">Save</button>
+                <button class="btn btn-ghost btn-sm" id="btn-cancel-watched">Cancel</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- UPDATES TAB -->
+      <section class="tab-panel" id="tab-updates">
+        <header class="page-header">
+          <div>
+            <h1>App Updates</h1>
+            <p class="subtitle">Powered by Windows Package Manager (winget) with persistent exclusions</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn btn-secondary" id="btn-scan-updates">Check for Updates</button>
+            <button class="btn btn-primary" id="btn-run-updates" disabled>Update All</button>
+          </div>
+        </header>
+
+        <div id="update-progress-box" class="card progress-card hidden">
+          <div class="progress-head">
+            <span id="update-progress-text">Preparing updates...</span>
+            <span id="update-progress-count">0 / 0</span>
+          </div>
+          <div class="progress-track"><div class="progress-fill" id="update-progress-bar" style="width:0%"></div></div>
+        </div>
+
+        <div id="update-errors-box" class="card error-panel hidden">
+          <div class="card-header">
+            <h2 class="error-title">Failed Updates</h2>
+            <button class="btn btn-ghost btn-sm" id="btn-dismiss-errors">Dismiss</button>
+          </div>
+          <div id="update-errors-list" class="error-list"></div>
+        </div>
+
+        <div class="card table-card">
+          <div id="updates-container" class="list-container">
+            <div class="empty-state">Click <strong>Check for Updates</strong> to scan installed apps.</div>
+          </div>
+        </div>
+
+        <div class="two-col section-gap">
+          <div class="card">
+            <div class="card-header">
+              <h2>Pinned Apps</h2>
+              <span class="muted">Pinned apps are never updated</span>
+            </div>
+            <div id="pins-list" class="compact-list"><div class="empty-state">Loading pins...</div></div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <h2>Update History</h2>
+              <button class="btn btn-ghost btn-sm" id="btn-clear-history">Clear</button>
+            </div>
+            <div id="history-list" class="compact-list"><div class="empty-state">Loading history...</div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CLEANER TAB -->
+      <section class="tab-panel" id="tab-cleaner">
+        <header class="page-header">
+          <div>
+            <h1>Safe Temp &amp; Cache Cleaner</h1>
+            <p class="subtitle">Only targets safe, rebuildable caches and temporary files — no sketchy registry cleaners</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn btn-secondary" id="btn-scan-cleaner">Rescan</button>
+            <button class="btn btn-primary" id="btn-run-cleaner" disabled>Clean Selected</button>
+          </div>
+        </header>
+
+        <div class="summary-bar card">
+          <div>
+            <span class="summary-label">Selected to clean:</span>
+            <strong id="cleaner-selected-size">0 MB</strong>
+            <span class="muted" id="cleaner-selected-files">(0 files)</span>
+          </div>
+          <div class="muted">Locked / in-use files are skipped safely</div>
+        </div>
+
+        <div id="cleaner-list" class="cleaner-grid">
+          <div class="empty-state">Scanning safe cleanup targets...</div>
+        </div>
+      </section>
+
+      <!-- STARTUP WATCHDOG TAB -->
+      <section class="tab-panel" id="tab-startup">
+        <header class="page-header">
+          <div>
+            <h1>Startup &amp; Task Watchdog</h1>
+            <p class="subtitle">Monitors Registry Run keys, Startup folders, and logon/boot Scheduled Tasks for new entries</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn btn-secondary" id="btn-scan-startup">Rescan</button>
+            <button class="btn btn-subtle" id="btn-mark-all-known">Mark All Known</button>
+          </div>
+        </header>
+
+        <div class="filter-bar">
+          <button class="chip active" data-filter="all">All</button>
+          <button class="chip" data-filter="new">New Only</button>
+          <button class="chip" data-filter="enabled">Active Only</button>
+          <input type="text" id="startup-search" class="search-input" placeholder="Filter startup items..." />
+        </div>
+
+        <div class="card table-card">
+          <div id="startup-list" class="list-container">
+            <div class="empty-state">Scanning startup items...</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- WEEKLY SCHEDULE TAB -->
+      <section class="tab-panel" id="tab-schedule">
+        <header class="page-header">
+          <div>
+            <h1>Weekly Auto-Maintenance</h1>
+            <p class="subtitle">Registers a native Windows Scheduled Task that runs headlessly in the background</p>
+          </div>
+          <button class="btn btn-secondary" id="btn-run-maint-now">Run Maintenance Now</button>
+        </header>
+
+        <div class="two-col">
+          <div class="card">
+            <div class="card-header">
+              <h2>Schedule Settings</h2>
+              <span class="status-pill" id="schedule-badge">Disabled</span>
+            </div>
+
+            <label class="toggle-row">
+              <span>Enable Weekly Auto-Maintenance</span>
+              <input type="checkbox" id="sched-enabled" />
+            </label>
+
+            <div class="form-row">
+              <div class="field">
+                <label for="sched-day">Day of Week</label>
+                <select id="sched-day">
+                  <option>Sunday</option>
+                  <option>Monday</option>
+                  <option>Tuesday</option>
+                  <option>Wednesday</option>
+                  <option>Thursday</option>
+                  <option>Friday</option>
+                  <option>Saturday</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="sched-time">Time (24h)</label>
+                <input type="time" id="sched-time" value="10:00" />
+              </div>
+            </div>
+
+            <div class="field">
+              <label>Tasks to Run Automatically</label>
+              <div class="checkbox-stack">
+                <label class="check-item"><input type="checkbox" class="sched-cat" value="user_temp" checked /> User Temp Files</label>
+                <label class="check-item"><input type="checkbox" class="sched-cat" value="recycle_bin" checked /> Empty Recycle Bin</label>
+                <label class="check-item"><input type="checkbox" class="sched-cat" value="shader_cache" checked /> GPU &amp; DirectX Shader Caches</label>
+                <label class="check-item"><input type="checkbox" class="sched-cat" value="windows_temp" /> Windows System Temp</label>
+                <label class="check-item"><input type="checkbox" class="sched-cat" value="dev_caches" /> Dev Caches (npm, pip, Cargo)</label>
+                <label class="check-item"><input type="checkbox" id="sched-updates" checked /> Update non-excluded Winget apps</label>
+              </div>
+            </div>
+
+            <div class="schedule-meta" id="schedule-meta"></div>
+
+            <button class="btn btn-primary btn-full" id="btn-save-schedule">Save Schedule</button>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>Maintenance Log</h2>
+            </div>
+            <pre id="maintenance-log" class="log-viewer">No maintenance runs logged yet.</pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- DISK TOOLS TAB -->
+      <section class="tab-panel" id="tab-disk">
+        <header class="page-header">
+          <div>
+            <h1>Disk Tools</h1>
+            <p class="subtitle">Drive health, space hogs, and leftover folders from uninstalled apps</p>
+          </div>
+        </header>
+
+        <div class="card section-gap">
+          <div class="card-header">
+            <h2>Drive Health (SMART)</h2>
+            <button class="btn btn-secondary btn-sm" id="btn-disk-health">Refresh</button>
+          </div>
+          <div id="disk-health-list" class="compact-list"><div class="empty-state">Loading drive health...</div></div>
+        </div>
+
+        <div class="card section-gap">
+          <div class="card-header">
+            <h2>Large File Finder</h2>
+          </div>
+          <div class="inline-form">
+            <select id="lf-root"></select>
+            <input type="text" id="lf-custom" placeholder="...or type a folder path" />
+            <select id="lf-min">
+              <option value="100">Files over 100 MB</option>
+              <option value="250">Files over 250 MB</option>
+              <option value="500">Files over 500 MB</option>
+              <option value="1000">Files over 1 GB</option>
+            </select>
+            <button class="btn btn-primary" id="btn-lf-scan">Scan</button>
+          </div>
+          <div id="lf-summary" class="muted lf-summary"></div>
+          <div id="lf-folders" class="compact-list"></div>
+          <div id="lf-files" class="compact-list"></div>
+        </div>
+
+        <div class="card section-gap">
+          <div class="card-header">
+            <h2>Leftover App Folders</h2>
+            <button class="btn btn-secondary btn-sm" id="btn-leftover-scan">Scan</button>
+          </div>
+          <p class="muted note">Folders in AppData / ProgramData that don't match any installed program and haven't changed in 30+ days. This is a best-guess list: verify before removing. Removal goes to the Recycle Bin so it can be restored.</p>
+          <div id="leftover-list" class="compact-list"><div class="empty-state">Click Scan to look for leftovers.</div></div>
+        </div>
+      </section>
+
+      <!-- TOOLS & HEALTH TAB -->
+      <section class="tab-panel" id="tab-tools">
+        <header class="page-header">
+          <div>
+            <h1>Tools &amp; Health</h1>
+            <p class="subtitle">Integration checks, task monitoring, safety net, and app settings</p>
+          </div>
+          <button class="btn btn-secondary" id="btn-tools-refresh">Refresh</button>
+        </header>
+
+        <div class="two-col section-gap">
+          <div class="card">
+            <div class="card-header"><h2>Integration Health</h2></div>
+            <div id="integration-list" class="compact-list"><div class="empty-state">Checking...</div></div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <h2>Monitored Scheduled Tasks</h2>
+              <button class="btn btn-ghost btn-sm" id="btn-edit-tasks">Edit</button>
+            </div>
+            <div id="task-monitor-list" class="compact-list"><div class="empty-state">Checking...</div></div>
+            <div id="task-editor" class="watched-editor hidden">
+              <input type="text" id="task-input" placeholder="Comma-separated task names" />
+              <div class="row-actions">
+                <button class="btn btn-primary btn-sm" id="btn-save-tasks">Save</button>
+                <button class="btn btn-ghost btn-sm" id="btn-cancel-tasks">Cancel</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="two-col section-gap">
+          <div class="card">
+            <div class="card-header"><h2>App Settings</h2></div>
+            <label class="check-item pad"><input type="checkbox" id="set-autostart" /> Start PC Care with Windows (minimized to tray)</label>
+            <label class="check-item pad"><input type="checkbox" id="set-tray" /> Closing the window keeps PC Care in the tray</label>
+            <label class="check-item pad"><input type="checkbox" id="set-notify" /> Desktop notifications (new updates, new startup items, watchdog)</label>
+            <label class="check-item pad"><input type="checkbox" id="set-restore" /> Create a restore point before bulk app updates (needs Admin)</label>
+            <div class="field">
+              <label for="set-hours">Background check interval (hours)</label>
+              <input type="text" id="set-hours" value="6" />
+            </div>
+            <button class="btn btn-primary btn-full" id="btn-save-settings">Save Settings</button>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><h2>Safety &amp; Backup</h2></div>
+            <p class="muted note">A restore point lets you roll Windows back if an update or change causes trouble. Requires Administrator rights and System Protection enabled.</p>
+            <button class="btn btn-secondary btn-full gap-bottom" id="btn-restore-point">Create Restore Point Now</button>
+            <p class="muted note">Back up your PC Care settings (exclusions, watched apps, startup baseline) so a fresh Windows install can restore them.</p>
+            <div class="row-actions">
+              <button class="btn btn-secondary" id="btn-export">Export Settings</button>
+              <button class="btn btn-secondary" id="btn-import">Import Settings</button>
+            </div>
+            <div id="backup-result" class="muted note"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast-container" class="toast-container"></div>
+  <script src="app.js"></script>
+</body>
+</html>
