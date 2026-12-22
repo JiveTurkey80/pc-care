@@ -4,57 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PC Care</title>
+  <link rel="stylesheet" href="vendor/material-symbols/outlined.css" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <svg xmlns="http://www.w3.org/2000/svg" class="icon-sprite" aria-hidden="true">
-    <symbol id="i-grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
-    <symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></symbol>
-    <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></symbol>
-    <symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></symbol>
-    <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></symbol>
-    <symbol id="i-disk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.7 4 3 9 3s9-1.3 9-3V5"/><path d="M3 12c0 1.7 4 3 9 3s9-1.3 9-3"/></symbol>
-    <symbol id="i-wrench" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></symbol>
-    <symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 4.5h.01"/><path d="M12 9.5v11"/></symbol>
-    <symbol id="i-about" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol>
-    <symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></symbol>
-    <symbol id="i-play" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5-11-6.5z"/></symbol>
-    <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></symbol>
-    <symbol id="i-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></symbol>
-    <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
-    <symbol id="i-stop" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="1.5"/></symbol>
-    <symbol id="i-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
-    <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
-    <symbol id="i-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 17v5"/><path d="M9 3h6l1 7 3 2v2H5v-2l3-2z"/></symbol>
-    <symbol id="i-ban" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="m5 5 14 14"/></symbol>
-    <symbol id="i-history" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7"/><polyline points="3 4 3 9 8 9"/><polyline points="12 7 12 12 16 14"/></symbol>
-    <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
-    <symbol id="i-minus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14"/></symbol>
-    <symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9c.3.6.9 1 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
-    <symbol id="i-edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol>
-    <symbol id="i-save" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></symbol>
-    <symbol id="i-export" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></symbol>
-    <symbol id="i-import" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></symbol>
-    <symbol id="i-restore" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7"/><polyline points="3 4 3 9 8 9"/></symbol>
-    <symbol id="i-restart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v10"/><path d="M18.4 6.6a8 8 0 1 1-12.8 0"/></symbol>
-    <symbol id="i-warning" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></symbol>
-    <symbol id="i-memory" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="7" width="16" height="10" rx="1.5"/><path d="M8 7V5M12 7V5M16 7V5M8 19v-2M12 19v-2M16 19v-2"/></symbol>
-    <symbol id="i-calendar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
-    <symbol id="i-plug" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 7V3M15 7V3"/><path d="M7 7h10v4a5 5 0 0 1-10 0z"/><path d="M12 16v5"/></symbol>
-    <symbol id="i-monitor" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></symbol>
-    <symbol id="i-file" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><polyline points="14 3 14 8 19 8"/></symbol>
-    <symbol id="i-recycle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 19H4.815a1.83 1.83 0 0 1-1.57-.881 1.785 1.785 0 0 1-.004-1.784L7.196 9.5"/><path d="M11 19h8.203a1.83 1.83 0 0 0 1.556-.89 1.784 1.784 0 0 0 0-1.775l-1.226-2.12"/><path d="m14 16-3 3 3 3"/><path d="M8.293 13.596 7.196 9.5 3.1 10.598"/><path d="m9.344 5.811 1.093-1.892A1.83 1.83 0 0 1 11.985 3a1.784 1.784 0 0 1 1.546.888l3.943 6.843"/><path d="m13.378 9.633 4.096 1.098 1.097-4.096"/></symbol>
-    <symbol id="i-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 7 3 9H3c0-2 3-2 3-9"/><path d="M10 21h4"/></symbol>
-    <symbol id="i-tray" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M7 20h10"/></symbol>
-    <symbol id="i-broom" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3v7"/><path d="M8 10h8l1.2 10H6.8L8 10z"/><path d="M9 14h6"/><path d="M9.5 17h5"/></symbol>
-    <symbol id="i-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
-    <symbol id="i-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/></symbol>
-    <symbol id="i-gpu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="7" width="18" height="10" rx="2"/><path d="M7 17v3M17 17v3M8 11h2M14 11h2"/></symbol>
-    <symbol id="i-windows" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="8" height="7"/><rect x="13" y="4" width="8" height="7"/><rect x="3" y="13" width="8" height="7"/><rect x="13" y="13" width="8" height="7"/></symbol>
-    <symbol id="i-code" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="8 8 4 12 8 16"/><polyline points="16 8 20 12 16 16"/></symbol>
-    <symbol id="i-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></symbol>
-    <symbol id="i-github" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/></symbol>
-  </svg>
   <div class="app-shell">
     <aside class="sidebar">
       <div class="brand">
@@ -72,47 +25,47 @@
 
       <nav class="nav">
         <button class="nav-item active" data-tab="overview">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          <span class="material-symbols-outlined" aria-hidden="true">grid_view</span>
           <span>Overview</span>
         </button>
         <button class="nav-item" data-tab="updates">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span class="material-symbols-outlined" aria-hidden="true">download</span>
           <span>App Updates</span>
           <span class="nav-badge pill pill-blue hidden" id="badge-updates">0</span>
         </button>
         <button class="nav-item" data-tab="cleaner">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+          <span class="material-symbols-outlined" aria-hidden="true">delete</span>
           <span>Cleaner</span>
         </button>
         <button class="nav-item" data-tab="startup">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          <span class="material-symbols-outlined" aria-hidden="true">shield</span>
           <span>Watchdog</span>
           <span class="nav-badge pill pill-warn warn hidden" id="badge-startup">0</span>
         </button>
         <button class="nav-item" data-tab="schedule">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          <span class="material-symbols-outlined" aria-hidden="true">schedule</span>
           <span>Weekly Schedule</span>
         </button>
         <button class="nav-item" data-tab="disk">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.7 4 3 9 3s9-1.3 9-3V5"/><path d="M3 12c0 1.7 4 3 9 3s9-1.3 9-3"/></svg>
+          <span class="material-symbols-outlined" aria-hidden="true">hard_drive</span>
           <span>Disk Tools</span>
         </button>
         <button class="nav-item" data-tab="tools">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+          <span class="material-symbols-outlined" aria-hidden="true">build</span>
           <span>Tools &amp; Health</span>
         </button>
         <button class="nav-item" data-tab="settings">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9c.3.6.9 1 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+          <span class="material-symbols-outlined" aria-hidden="true">settings</span>
           <span>Settings</span>
         </button>
         <button class="nav-item" data-tab="about">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+          <span class="material-symbols-outlined" aria-hidden="true">info</span>
           <span>About</span>
         </button>
       </nav>
 
       <div class="sidebar-footer">
-        <div id="admin-status" class="pill pill-muted admin-pill"><span>Checking privileges...</span><svg class="ui-icon" aria-hidden="true"><use href="#i-shield"></use></svg></div>
+        <div id="admin-status" class="pill pill-muted admin-pill"><span>Checking privileges...</span><span class="material-symbols-outlined ui-icon" aria-hidden="true">shield</span></div>
       </div>
     </aside>
 
@@ -121,47 +74,47 @@
       <section class="tab-panel active" id="tab-overview">
         <header class="page-header">
           <div>
-            <h1><svg class="ui-icon" aria-hidden="true"><use href="#i-grid"></use></svg>System Overview</h1>
+            <h1><span class="material-symbols-outlined ui-icon" aria-hidden="true">grid_view</span>System Overview</h1>
             <p class="subtitle loading-inline" id="overview-subtitle"><span class="spinner" role="status" aria-label="Loading"></span><span class="phantom" style="width:180px"></span></p>
           </div>
           <button class="btn btn-secondary" id="btn-refresh-health">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+            <span class="material-symbols-outlined ui-icon" aria-hidden="true">refresh</span>
             <span id="refresh-health-label">Refresh</span>
           </button>
         </header>
 
         <div id="reboot-banner" class="alert-banner hidden">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          <span class="material-symbols-outlined ui-icon" aria-hidden="true">warning</span>
           <div class="alert-copy">
             <strong>Restart Recommended:</strong> <span id="reboot-reasons"></span>
           </div>
-          <button class="btn btn-warn btn-sm" id="btn-restart-now" type="button"><svg class="ui-icon" aria-hidden="true"><use href="#i-restart"></use></svg>Restart Now</button>
+          <button class="btn btn-warn btn-sm" id="btn-restart-now" type="button"><span class="material-symbols-outlined ui-icon" aria-hidden="true">restart_alt</span>Restart Now</button>
         </div>
 
         <div class="stat-grid">
           <div class="card stat-card">
-            <div class="stat-label"><svg class="ui-icon" aria-hidden="true"><use href="#i-memory"></use></svg>Memory Usage</div>
+            <div class="stat-label"><span class="material-symbols-outlined ui-icon" aria-hidden="true">memory</span>Memory Usage</div>
             <div class="stat-value" id="stat-ram"><span class="phantom" style="width:72px;height:22px"></span></div>
             <div class="progress-track"><div class="progress-fill" id="bar-ram" style="width:0%"></div></div>
             <div class="stat-meta" id="stat-ram-meta"><span class="phantom" style="width:110px"></span></div>
           </div>
           <div class="card stat-card">
-            <div class="stat-label"><svg class="ui-icon" aria-hidden="true"><use href="#i-clock"></use></svg>System Uptime</div>
+            <div class="stat-label"><span class="material-symbols-outlined ui-icon" aria-hidden="true">schedule</span>System Uptime</div>
             <div class="stat-value" id="stat-uptime"><span class="phantom" style="width:96px;height:22px"></span></div>
             <div class="stat-meta" id="stat-os"><span class="phantom" style="width:140px"></span></div>
           </div>
           <div class="card stat-card">
-            <div class="stat-label"><svg class="ui-icon" aria-hidden="true"><use href="#i-broom"></use></svg>Lifetime Space Freed</div>
+            <div class="stat-label"><span class="material-symbols-outlined ui-icon" aria-hidden="true">cleaning_services</span>Lifetime Space Freed</div>
             <div class="stat-value accent" id="stat-freed">0 MB</div>
             <div class="stat-meta" id="stat-last-clean">Never cleaned yet</div>
-            <button class="btn btn-primary btn-sm overview-clean-btn" data-open-tab="cleaner"><svg class="ui-icon" aria-hidden="true"><use href="#i-broom"></use></svg>Clean</button>
+            <button class="btn btn-primary btn-sm overview-clean-btn" data-open-tab="cleaner"><span class="material-symbols-outlined ui-icon" aria-hidden="true">cleaning_services</span>Clean</button>
           </div>
         </div>
 
         <div class="two-col">
           <div class="card">
             <div class="card-header">
-              <h2><svg class="ui-icon" aria-hidden="true"><use href="#i-disk"></use></svg>Drives</h2>
+              <h2><span class="material-symbols-outlined ui-icon" aria-hidden="true">hard_drive</span>Drives</h2>
             </div>
             <div id="drives-list" class="drives-list">
               <div class="loading-panel">
@@ -174,7 +127,7 @@
 
           <div class="card">
             <div class="card-header">
-              <h2><svg class="ui-icon" aria-hidden="true"><use href="#i-eye"></use></svg>Watched Background Apps</h2>
+              <h2><span class="material-symbols-outlined ui-icon" aria-hidden="true">visibility</span>Watched Background Apps</h2>
             </div>
             <div id="watched-list" class="watched-list">
               <div class="loading-panel">
@@ -183,45 +136,45 @@
                 <div class="watched-row phantom-row"><span class="phantom phantom-icon"></span><span class="phantom" style="width:36%"></span><span class="phantom" style="width:72px"></span></div>
               </div>
             </div>
-            <button type="button" class="watched-add-card" id="btn-add-watched-card"><svg class="ui-icon" aria-hidden="true"><use href="#i-plus"></use></svg>Add an app</button>
+            <button type="button" class="watched-add-card" id="btn-add-watched-card"><span class="material-symbols-outlined ui-icon" aria-hidden="true">add</span>Add an app</button>
           </div>
         </div>
 
         <div class="card overview-hub">
           <div class="card-header">
-            <h2><svg class="ui-icon" aria-hidden="true"><use href="#i-wrench"></use></svg>Maintenance Hub</h2>
+            <h2><span class="material-symbols-outlined ui-icon" aria-hidden="true">build</span>Maintenance Hub</h2>
           </div>
           <div class="hub-grid">
             <div class="hub-card">
               <div class="hub-card-top">
                 <h3>
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                  <span class="material-symbols-outlined ui-icon" aria-hidden="true">shield</span>
                   Startup Watchdog
                 </h3>
                 <span class="pill pill-warn hidden" id="hub-startup-badge">NEW</span>
               </div>
               <p class="muted loading-inline" id="hub-startup-text"><span class="spinner" role="status" aria-label="Loading"></span><span class="phantom" style="width:120px"></span></p>
-              <button class="btn btn-secondary btn-sm" data-open-tab="startup"><svg class="ui-icon" aria-hidden="true"><use href="#i-eye"></use></svg>Review</button>
+              <button class="btn btn-secondary btn-sm" data-open-tab="startup"><span class="material-symbols-outlined ui-icon" aria-hidden="true">visibility</span>Review</button>
             </div>
             <div class="hub-card">
               <div class="hub-card-top">
                 <h3>
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                  <span class="material-symbols-outlined ui-icon" aria-hidden="true">download</span>
                   App Updates
                 </h3>
               </div>
               <p class="muted" id="hub-updates-text">Check installed apps for updates</p>
-              <button class="btn btn-secondary btn-sm" data-open-tab="updates" data-overview-scan="updates"><svg class="ui-icon" aria-hidden="true"><use href="#i-search"></use></svg>Scan Now</button>
+              <button class="btn btn-secondary btn-sm" data-open-tab="updates" data-overview-scan="updates"><span class="material-symbols-outlined ui-icon" aria-hidden="true">search</span>Scan Now</button>
             </div>
             <div class="hub-card">
               <div class="hub-card-top">
                 <h3>
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                  <span class="material-symbols-outlined ui-icon" aria-hidden="true">schedule</span>
                   Weekly Schedule
                 </h3>
               </div>
               <p class="muted loading-inline" id="hub-schedule-text"><span class="spinner" role="status" aria-label="Loading"></span><span class="phantom" style="width:120px"></span></p>
-              <button class="btn btn-secondary btn-sm" data-open-tab="schedule"><svg class="ui-icon" aria-hidden="true"><use href="#i-clock"></use></svg>Configure</button>
+              <button class="btn btn-secondary btn-sm" data-open-tab="schedule"><span class="material-symbols-outlined ui-icon" aria-hidden="true">schedule</span>Configure</button>
             </div>
           </div>
         </div>
@@ -231,16 +184,16 @@
       <section class="tab-panel" id="tab-updates">
         <header class="page-header">
           <div>
-            <h1><svg class="ui-icon" aria-hidden="true"><use href="#i-download"></use></svg>App Updates</h1>
+            <h1><span class="material-symbols-outlined ui-icon" aria-hidden="true">download</span>App Updates</h1>
             <p class="subtitle" id="updates-subtitle">Powered by Windows Package Manager (winget) · Last checked: Not yet</p>
           </div>
           <div class="header-actions">
             <button class="btn btn-secondary" id="btn-scan-updates">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+              <span class="material-symbols-outlined ui-icon" aria-hidden="true">refresh</span>
               <span id="scan-updates-label">Check for Updates</span>
             </button>
             <button class="btn btn-primary" id="btn-run-updates" disabled>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <span class="material-symbols-outlined ui-icon" aria-hidden="true">download</span>
               <span id="run-updates-label">Update All</span>
             </button>
           </div>
@@ -256,19 +209,19 @@
 
         <div id="update-errors-box" class="card error-panel hidden">
           <div class="card-header">
-            <h2 class="error-title"><svg class="ui-icon" aria-hidden="true"><use href="#i-warning"></use></svg>Failed Updates</h2>
-            <button class="btn btn-ghost btn-sm" id="btn-dismiss-errors"><svg class="ui-icon" aria-hidden="true"><use href="#i-close"></use></svg>Dismiss</button>
+            <h2 class="error-title"><span class="material-symbols-outlined ui-icon" aria-hidden="true">warning</span>Failed Updates</h2>
+            <button class="btn btn-ghost btn-sm" id="btn-dismiss-errors"><span class="material-symbols-outlined ui-icon" aria-hidden="true">close</span>Dismiss</button>
           </div>
           <div id="update-errors-list" class="error-list"></div>
         </div>
 
         <div class="filter-bar updates-filter-bar">
-          <button class="chip active" data-updates-filter="available"><svg class="ui-icon" aria-hidden="true"><use href="#i-download"></use></svg><span>Available (0)</span></button>
-          <button class="chip" data-updates-filter="pinned"><svg class="ui-icon" aria-hidden="true"><use href="#i-pin"></use></svg><span>Pinned (0)</span></button>
-          <button class="chip" data-updates-filter="excluded"><svg class="ui-icon" aria-hidden="true"><use href="#i-ban"></use></svg><span>Excluded (0)</span></button>
-          <button class="chip" data-updates-filter="history"><svg class="ui-icon" aria-hidden="true"><use href="#i-history"></use></svg><span>History</span></button>
+          <button class="chip active" data-updates-filter="available"><span class="material-symbols-outlined ui-icon" aria-hidden="true">download</span><span>Available (0)</span></button>
+          <button class="chip" data-updates-filter="pinned"><span class="material-symbols-outlined ui-icon" aria-hidden="true">push_pin</span><span>Pinned (0)</span></button>
+          <button class="chip" data-updates-filter="excluded"><span class="material-symbols-outlined ui-icon" aria-hidden="true">block</span><span>Excluded (0)</span></button>
+          <button class="chip" data-updates-filter="history"><span class="material-symbols-outlined ui-icon" aria-hidden="true">history</span><span>History</span></button>
           <input type="text" id="updates-search" class="search-input" placeholder="Filter apps..." />
-          <button class="btn btn-ghost btn-sm hidden" id="btn-clear-history"><svg class="ui-icon" aria-hidden="true"><use href="#i-trash"></use></svg>Clear History</button>
+          <button class="btn btn-ghost btn-sm hidden" id="btn-clear-history"><span class="material-symbols-outlined ui-icon" aria-hidden="true">delete</span>Clear History</button>
         </div>
 
         <div id="updates-selection-bar" class="updates-selection-bar hidden">
@@ -277,17 +230,17 @@
             <span id="updates-selected-count">0 selected</span>
           </label>
           <div class="row-actions">
-            <button class="btn btn-primary btn-sm" id="btn-update-selected"><svg class="ui-icon" aria-hidden="true"><use href="#i-download"></use></svg>Update Selected</button>
-            <button class="btn btn-ghost btn-sm" id="btn-clear-selection"><svg class="ui-icon" aria-hidden="true"><use href="#i-close"></use></svg>Clear</button>
+            <button class="btn btn-primary btn-sm" id="btn-update-selected"><span class="material-symbols-outlined ui-icon" aria-hidden="true">download</span>Update Selected</button>
+            <button class="btn btn-ghost btn-sm" id="btn-clear-selection"><span class="material-symbols-outlined ui-icon" aria-hidden="true">close</span>Clear</button>
           </div>
         </div>
 
         <div class="card table-card updates-board">
           <div class="updates-table-head" id="updates-table-head">
             <span><input type="checkbox" id="updates-head-check" aria-label="Select all visible updates" /></span>
-            <span><svg class="ui-icon" aria-hidden="true"><use href="#i-list"></use></svg>Application</span>
-            <span><svg class="ui-icon" aria-hidden="true"><use href="#i-info"></use></svg>Version</span>
-            <span><svg class="ui-icon" aria-hidden="true"><use href="#i-wrench"></use></svg>Actions</span>
+            <span><span class="material-symbols-outlined ui-icon" aria-hidden="true">list</span>Application</span>
+            <span><span class="material-symbols-outlined ui-icon" aria-hidden="true">info</span>Version</span>
+            <span><span class="material-symbols-outlined ui-icon" aria-hidden="true">build</span>Actions</span>
           </div>
             <div id="updates-container" class="list-container">
             <div class="loading-panel">
@@ -305,16 +258,16 @@
       <section class="tab-panel" id="tab-cleaner">
         <header class="page-header">
           <div>
-            <h1><svg class="ui-icon" aria-hidden="true"><use href="#i-broom"></use></svg>Safe Temp &amp; Cache Cleaner</h1>
+            <h1><span class="material-symbols-outlined ui-icon" aria-hidden="true">cleaning_services</span>Safe Temp &amp; Cache Cleaner</h1>
             <p class="subtitle">Targets safe, rebuildable caches and temporary files · No registry cleaners</p>
           </div>
           <div class="header-actions">
             <button class="btn btn-secondary" id="btn-scan-cleaner">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+              <span class="material-symbols-outlined ui-icon" aria-hidden="true">refresh</span>
               <span id="scan-cleaner-label">Rescan</span>
             </button>
             <button class="btn btn-primary" id="btn-run-cleaner" disabled>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v7"/><path d="M8 10h8l1.2 10H6.8L8 10z"/><path d="M9 14h6"/><path d="M9.5 17h5"/></svg>
+              <span class="material-symbols-outlined ui-icon" aria-hidden="true">cleaning_services</span>
               <span id="run-cleaner-label">Clean Selected</span>
             </button>
           </div>
@@ -326,15 +279,15 @@
               <div class="cleaner-summary-size loading-inline" id="cleaner-selected-size"><span class="spinner" role="status" aria-label="Loading"></span><span class="phantom" style="width:110px;height:22px"></span></div>
               <div class="muted" id="cleaner-selected-files"><span class="phantom" style="width:220px"></span></div>
             </div>
-            <span class="pill pill-muted">Locked &amp; in-use files are skipped safely <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
+            <span class="pill pill-muted">Locked &amp; in-use files are skipped safely <span class="material-symbols-outlined ui-icon" aria-hidden="true">shield</span></span>
           </div>
           <div class="cleaner-stack" id="cleaner-stack"></div>
           <div class="cleaner-summary-bottom">
             <div class="cleaner-legend" id="cleaner-legend"><span class="phantom" style="width:140px"></span><span class="phantom" style="width:120px"></span></div>
             <div class="cleaner-select-actions">
-              <button class="btn btn-ghost btn-sm" id="btn-cleaner-defaults"><svg class="ui-icon" aria-hidden="true"><use href="#i-shield"></use></svg>Safe Defaults</button>
-              <button class="btn btn-ghost btn-sm" id="btn-cleaner-all"><svg class="ui-icon" aria-hidden="true"><use href="#i-check"></use></svg>Select All</button>
-              <button class="btn btn-ghost btn-sm" id="btn-cleaner-clear"><svg class="ui-icon" aria-hidden="true"><use href="#i-close"></use></svg>Clear</button>
+              <button class="btn btn-ghost btn-sm" id="btn-cleaner-defaults"><span class="material-symbols-outlined ui-icon" aria-hidden="true">shield</span>Safe Defaults</button>
+              <button class="btn btn-ghost btn-sm" id="btn-cleaner-all"><span class="material-symbols-outlined ui-icon" aria-hidden="true">check</span>Select All</button>
+              <button class="btn btn-ghost btn-sm" id="btn-cleaner-clear"><span class="material-symbols-outlined ui-icon" aria-hidden="true">close</span>Clear</button>
             </div>
           </div>
         </div>
@@ -407,25 +360,25 @@
       <section class="tab-panel" id="tab-startup">
         <header class="page-header">
           <div>
-            <h1><svg class="ui-icon" aria-hidden="true"><use href="#i-shield"></use></svg>Startup &amp; Task Watchdog</h1>
+            <h1><span class="material-symbols-outlined ui-icon" aria-hidden="true">shield</span>Startup &amp; Task Watchdog</h1>
             <p class="subtitle">Monitors Registry Run keys, Startup folders, and logon/boot Scheduled Tasks for new entries</p>
           </div>
           <div class="header-actions">
             <button class="btn btn-secondary" id="btn-scan-startup">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+              <span class="material-symbols-outlined ui-icon" aria-hidden="true">refresh</span>
               Rescan
             </button>
-            <button class="btn btn-primary" id="btn-mark-all-known"><svg class="ui-icon" aria-hidden="true"><use href="#i-check"></use></svg>Mark All Known</button>
+            <button class="btn btn-primary" id="btn-mark-all-known"><span class="material-symbols-outlined ui-icon" aria-hidden="true">check</span>Mark All Known</button>
           </div>
         </header>
 
         <div class="filter-bar">
-          <button class="chip active" data-filter="all"><svg class="ui-icon" aria-hidden="true"><use href="#i-list"></use></svg><span>All 0</span></button>
-          <button class="chip" data-filter="new"><svg class="ui-icon" aria-hidden="true"><use href="#i-plus"></use></svg><span>New 0</span></button>
-          <button class="chip" data-filter="enabled"><svg class="ui-icon" aria-hidden="true"><use href="#i-check"></use></svg><span>Active 0</span></button>
-          <button class="chip" data-filter="disabled"><svg class="ui-icon" aria-hidden="true"><use href="#i-ban"></use></svg><span>Disabled 0</span></button>
+          <button class="chip active" data-filter="all"><span class="material-symbols-outlined ui-icon" aria-hidden="true">list</span><span>All 0</span></button>
+          <button class="chip" data-filter="new"><span class="material-symbols-outlined ui-icon" aria-hidden="true">add</span><span>New 0</span></button>
+          <button class="chip" data-filter="enabled"><span class="material-symbols-outlined ui-icon" aria-hidden="true">check</span><span>Active 0</span></button>
+          <button class="chip" data-filter="disabled"><span class="material-symbols-outlined ui-icon" aria-hidden="true">block</span><span>Disabled 0</span></button>
           <label class="source-filter">
-            <svg class="ui-icon" aria-hidden="true"><use href="#i-folder"></use></svg>Source
+            <span class="material-symbols-outlined ui-icon" aria-hidden="true">folder</span>Source
             <select id="startup-source">
               <option value="all">All</option>
             </select>
@@ -449,11 +402,11 @@
       <section class="tab-panel" id="tab-schedule">
         <header class="page-header">
           <div>
-            <h1><svg class="ui-icon" aria-hidden="true"><use href="#i-clock"></use></svg>Weekly Auto-Maintenance</h1>
+            <h1><span class="material-symbols-outlined ui-icon" aria-hidden="true">schedule</span>Weekly Auto-Maintenance</h1>
             <p class="subtitle">Registers a native Windows Scheduled Task that runs silently in the background</p>
           </div>
           <button class="btn btn-secondary" id="btn-run-maint-now">
-            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5-11-6.5z"/></svg>
+            <span class="material-symbols-outlined ui-icon" aria-hidden="true">play_arrow</span>
             Run Maintenance Now
           </button>
         </header>
@@ -463,13 +416,13 @@
             <div class="card">
               <div class="card-header schedule-settings-head">
                 <div>
-                  <h2><svg class="ui-icon" aria-hidden="true"><use href="#i-calendar"></use></svg>Schedule Settings</h2>
+                  <h2><span class="material-symbols-outlined ui-icon" aria-hidden="true">calendar_month</span>Schedule Settings</h2>
                   <p class="schedule-next" id="schedule-next">Loading schedule...</p>
                 </div>
               </div>
 
               <div class="sched-enable-row">
-                <span><svg class="ui-icon" aria-hidden="true"><use href="#i-play"></use></svg>Weekly Auto-Maintenance</span>
+                <span><span class="material-symbols-outlined ui-icon" aria-hidden="true">play_arrow</span>Weekly Auto-Maintenance</span>
                 <div class="sched-enable-controls">
                   <span id="sched-enabled-label">Disabled</span>
                   <button type="button" class="startup-toggle" id="sched-enabled" role="switch" aria-checked="false" title="Enable weekly maintenance">
@@ -479,7 +432,7 @@
               </div>
 
               <div class="field">
-                <label><svg class="ui-icon" aria-hidden="true"><use href="#i-calendar"></use></svg>Day of Week</label>
+                <label><span class="material-symbols-outlined ui-icon" aria-hidden="true">calendar_month</span>Day of Week</label>
                 <div class="sched-days" id="sched-days">
                   <button type="button" class="sched-day active" data-day="Sunday">Sun</button>
                   <button type="button" class="sched-day" data-day="Monday">Mon</button>
@@ -492,41 +445,41 @@
               </div>
 
               <div class="field">
-                <label for="sched-time-btn"><svg class="ui-icon" aria-hidden="true"><use href="#i-clock"></use></svg>Time</label>
+                <label for="sched-time-btn"><span class="material-symbols-outlined ui-icon" aria-hidden="true">schedule</span>Time</label>
                 <div class="sched-time-picker" id="sched-time-picker">
                   <input type="hidden" id="sched-time" value="10:00" />
                   <button type="button" class="sched-time-btn" id="sched-time-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="sched-time-modal">
                     <span id="sched-time-label">10:00 AM</span>
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 16 14"/></svg>
+                    <span class="material-symbols-outlined ui-icon" aria-hidden="true">schedule</span>
                   </button>
                 </div>
               </div>
 
               <div class="field">
-                <label><svg class="ui-icon" aria-hidden="true"><use href="#i-broom"></use></svg>Tasks to Run Automatically</label>
+                <label><span class="material-symbols-outlined ui-icon" aria-hidden="true">cleaning_services</span>Tasks to Run Automatically</label>
                 <div class="checkbox-stack">
-                  <label class="check-item"><input type="checkbox" class="sched-cat" value="user_temp" checked /><svg class="ui-icon" aria-hidden="true"><use href="#i-file"></use></svg>User Temp Files</label>
-                  <label class="check-item"><input type="checkbox" class="sched-cat" value="recycle_bin" /><svg class="ui-icon" aria-hidden="true"><use href="#i-recycle"></use></svg>Empty Recycle Bin</label>
-                  <label class="check-item"><input type="checkbox" class="sched-cat" value="shader_cache" checked /><svg class="ui-icon" aria-hidden="true"><use href="#i-gpu"></use></svg>GPU &amp; DirectX Shader Caches</label>
-                  <label class="check-item"><input type="checkbox" class="sched-cat" value="windows_temp" /><svg class="ui-icon" aria-hidden="true"><use href="#i-windows"></use></svg>Windows System Temp</label>
-                  <label class="check-item"><input type="checkbox" class="sched-cat" value="dev_caches" /><svg class="ui-icon" aria-hidden="true"><use href="#i-code"></use></svg>Dev Caches (npm, pip, Cargo)</label>
-                  <label class="check-item"><input type="checkbox" id="sched-updates" /><svg class="ui-icon" aria-hidden="true"><use href="#i-download"></use></svg>Update non-excluded Winget apps</label>
+                  <label class="check-item"><input type="checkbox" class="sched-cat" value="user_temp" checked /><span class="material-symbols-outlined ui-icon" aria-hidden="true">description</span>User Temp Files</label>
+                  <label class="check-item"><input type="checkbox" class="sched-cat" value="recycle_bin" /><span class="material-symbols-outlined ui-icon" aria-hidden="true">recycling</span>Empty Recycle Bin</label>
+                  <label class="check-item"><input type="checkbox" class="sched-cat" value="shader_cache" checked /><span class="material-symbols-outlined ui-icon" aria-hidden="true">sports_esports</span>GPU &amp; DirectX Shader Caches</label>
+                  <label class="check-item"><input type="checkbox" class="sched-cat" value="windows_temp" /><span class="material-symbols-outlined ui-icon" aria-hidden="true">window</span>Windows System Temp</label>
+                  <label class="check-item"><input type="checkbox" class="sched-cat" value="dev_caches" /><span class="material-symbols-outlined ui-icon" aria-hidden="true">code</span>Dev Caches (npm, pip, Cargo)</label>
+                  <label class="check-item"><input type="checkbox" id="sched-updates" /><span class="material-symbols-outlined ui-icon" aria-hidden="true">download</span>Update non-excluded Winget apps</label>
                 </div>
               </div>
             </div>
 
             <div class="card">
               <div class="card-header">
-                <h2><svg class="ui-icon" aria-hidden="true"><use href="#i-shield"></use></svg>Run Conditions</h2>
+                <h2><span class="material-symbols-outlined ui-icon" aria-hidden="true">shield</span>Run Conditions</h2>
               </div>
               <div class="sched-condition-row">
-                <span><svg class="ui-icon" aria-hidden="true"><use href="#i-plug"></use></svg>Only run when on AC power</span>
+                <span><span class="material-symbols-outlined ui-icon" aria-hidden="true">power</span>Only run when on AC power</span>
                 <button type="button" class="startup-toggle" id="sched-ac-only" role="switch" aria-checked="false" title="Only run when on AC power">
                   <span class="startup-toggle-knob"></span>
                 </button>
               </div>
               <div class="sched-condition-row">
-                <span><svg class="ui-icon" aria-hidden="true"><use href="#i-monitor"></use></svg>Skip if running a fullscreen app or game</span>
+                <span><span class="material-symbols-outlined ui-icon" aria-hidden="true">desktop_windows</span>Skip if running a fullscreen app or game</span>
                 <button type="button" class="startup-toggle" id="sched-skip-fullscreen" role="switch" aria-checked="false" title="Skip if running a fullscreen app or game">
                   <span class="startup-toggle-knob"></span>
                 </button>
@@ -536,30 +489,30 @@
 
           <div class="card schedule-log-card">
             <div class="card-header">
-              <h2><svg class="ui-icon" aria-hidden="true"><use href="#i-list"></use></svg>Maintenance Log</h2>
+              <h2><span class="material-symbols-outlined ui-icon" aria-hidden="true">list</span>Maintenance Log</h2>
             </div>
             <div class="maint-log-toolbar">
               <div class="maint-log-filters" id="maint-log-filters">
-                <button type="button" class="chip active" data-log-filter="all"><svg class="ui-icon" aria-hidden="true"><use href="#i-list"></use></svg>All</button>
-                <button type="button" class="chip" data-log-filter="maintenance"><svg class="ui-icon" aria-hidden="true"><use href="#i-broom"></use></svg>Maintenance</button>
-                <button type="button" class="chip" data-log-filter="watchdog"><svg class="ui-icon" aria-hidden="true"><use href="#i-shield"></use></svg>Watchdog</button>
+                <button type="button" class="chip active" data-log-filter="all"><span class="material-symbols-outlined ui-icon" aria-hidden="true">list</span>All</button>
+                <button type="button" class="chip" data-log-filter="maintenance"><span class="material-symbols-outlined ui-icon" aria-hidden="true">cleaning_services</span>Maintenance</button>
+                <button type="button" class="chip" data-log-filter="watchdog"><span class="material-symbols-outlined ui-icon" aria-hidden="true">shield</span>Watchdog</button>
               </div>
               <div class="maint-log-actions">
                 <button type="button" class="btn btn-secondary btn-sm" id="btn-copy-maint-log">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                  <span class="material-symbols-outlined ui-icon" aria-hidden="true">content_copy</span>
                   Copy
                 </button>
                 <button type="button" class="btn btn-secondary btn-sm" id="btn-clear-maint-log">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                  <span class="material-symbols-outlined ui-icon" aria-hidden="true">delete</span>
                   Clear
                 </button>
               </div>
             </div>
             <div class="maint-log-table">
               <div class="maint-log-head">
-                <span><svg class="ui-icon" aria-hidden="true"><use href="#i-info"></use></svg>Type</span>
-                <span><svg class="ui-icon" aria-hidden="true"><use href="#i-list"></use></svg>Message</span>
-                <span><svg class="ui-icon" aria-hidden="true"><use href="#i-clock"></use></svg>Time</span>
+                <span><span class="material-symbols-outlined ui-icon" aria-hidden="true">info</span>Type</span>
+                <span><span class="material-symbols-outlined ui-icon" aria-hidden="true">list</span>Message</span>
+                <span><span class="material-symbols-outlined ui-icon" aria-hidden="true">schedule</span>Time</span>
               </div>
               <div id="maintenance-log" class="maint-log-list">
                 <div class="loading-panel">
@@ -579,18 +532,18 @@
       <section class="tab-panel" id="tab-disk">
         <header class="page-header">
           <div>
-            <h1><svg class="ui-icon" aria-hidden="true"><use href="#i-disk"></use></svg>Disk Tools</h1>
+            <h1><span class="material-symbols-outlined ui-icon" aria-hidden="true">hard_drive</span>Disk Tools</h1>
             <p class="subtitle">Monitor drive health, locate large files, and clean leftover app folders</p>
           </div>
           <button class="btn btn-secondary" id="btn-disk-health">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+            <span class="material-symbols-outlined ui-icon" aria-hidden="true">refresh</span>
             Refresh SMART
           </button>
         </header>
 
         <div class="card section-gap disk-health-card">
           <div class="card-header">
-            <h2><svg class="ui-icon" aria-hidden="true"><use href="#i-shield"></use></svg>Drive Health (SMART)</h2>
+            <h2><span class="material-symbols-outlined ui-icon" aria-hidden="true">shield</span>Drive Health (SMART)</h2>
           </div>
           <div id="disk-health-list" class="disk-health-grid">
             <article class="disk-drive-card phantom-row">
@@ -635,22 +588,22 @@
         <div class="card section-gap disk-search-card">
           <div class="card-header disk-card-head">
             <div>
-              <h2><svg class="ui-icon" aria-hidden="true"><use href="#i-search"></use></svg>Disk Search</h2>
+              <h2><span class="material-symbols-outlined ui-icon" aria-hidden="true">search</span>Disk Search</h2>
               <p class="subtitle" id="disk-search-subtitle">Scan a drive or folder to find the biggest space hogs</p>
             </div>
           </div>
           <div class="disk-search-toolbar">
             <div class="disk-search-modes" id="disk-search-modes">
-              <button type="button" class="chip active" data-disk-search="files"><svg class="ui-icon" aria-hidden="true"><use href="#i-file"></use></svg><span>Large files</span></button>
-              <button type="button" class="chip" data-disk-search="leftovers"><svg class="ui-icon" aria-hidden="true"><use href="#i-folder"></use></svg><span>Leftover folders</span></button>
+              <button type="button" class="chip active" data-disk-search="files"><span class="material-symbols-outlined ui-icon" aria-hidden="true">description</span><span>Large files</span></button>
+              <button type="button" class="chip" data-disk-search="leftovers"><span class="material-symbols-outlined ui-icon" aria-hidden="true">folder</span><span>Leftover folders</span></button>
             </div>
             <div class="disk-scan-actions">
               <button class="btn btn-primary" id="btn-disk-scan">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                <span class="material-symbols-outlined ui-icon" aria-hidden="true">search</span>
                 Scan
               </button>
               <button class="btn btn-secondary hidden" id="btn-disk-stop" type="button">
-                <svg class="ui-icon" aria-hidden="true"><use href="#i-stop"></use></svg>
+                <span class="material-symbols-outlined ui-icon" aria-hidden="true">stop</span>
                 Stop
               </button>
             </div>
@@ -658,19 +611,19 @@
           <div class="disk-finder-bar" id="disk-finder-bar">
             <div class="disk-search-file-fields" id="disk-search-file-fields">
               <label class="disk-drive-select">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.7 4 3 9 3s9-1.3 9-3V5"/><path d="M3 12c0 1.7 4 3 9 3s9-1.3 9-3"/></svg>
+                <span class="material-symbols-outlined ui-icon" aria-hidden="true">hard_drive</span>
                 <select id="lf-root"></select>
               </label>
               <label class="disk-path-field">
                 <input type="text" id="lf-custom" placeholder="Optional subfolder path..." />
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+                <span class="material-symbols-outlined ui-icon" aria-hidden="true">folder</span>
               </label>
               <div class="disk-threshold">
-                <span><svg class="ui-icon" aria-hidden="true"><use href="#i-file"></use></svg>Size threshold:</span>
+                <span><span class="material-symbols-outlined ui-icon" aria-hidden="true">description</span>Size threshold:</span>
                 <div class="disk-threshold-pills" id="lf-min-pills">
-                  <button type="button" class="disk-threshold-btn active" data-min="100"><svg class="ui-icon" aria-hidden="true"><use href="#i-file"></use></svg>100 MB</button>
-                  <button type="button" class="disk-threshold-btn" data-min="500"><svg class="ui-icon" aria-hidden="true"><use href="#i-file"></use></svg>500 MB</button>
-                  <button type="button" class="disk-threshold-btn" data-min="1000"><svg class="ui-icon" aria-hidden="true"><use href="#i-file"></use></svg>1 GB</button>
+                  <button type="button" class="disk-threshold-btn active" data-min="100"><span class="material-symbols-outlined ui-icon" aria-hidden="true">description</span>100 MB</button>
+                  <button type="button" class="disk-threshold-btn" data-min="500"><span class="material-symbols-outlined ui-icon" aria-hidden="true">description</span>500 MB</button>
+                  <button type="button" class="disk-threshold-btn" data-min="1000"><span class="material-symbols-outlined ui-icon" aria-hidden="true">description</span>1 GB</button>
                 </div>
                 <input type="hidden" id="lf-min" value="100" />
               </div>
@@ -686,13 +639,13 @@
             <span class="muted" id="disk-search-selected-count">0 selected, 0 B</span>
             <div class="disk-search-action-btns">
               <button type="button" class="btn btn-secondary btn-sm" id="btn-disk-show" disabled>
-                <svg class="ui-icon" aria-hidden="true"><use href="#i-folder"></use></svg>Show
+                <span class="material-symbols-outlined ui-icon" aria-hidden="true">folder</span>Show
               </button>
               <button type="button" class="btn btn-ghost btn-sm hidden" id="btn-disk-ignore" disabled>
-                <svg class="ui-icon" aria-hidden="true"><use href="#i-ban"></use></svg>Ignore
+                <span class="material-symbols-outlined ui-icon" aria-hidden="true">block</span>Ignore
               </button>
               <button type="button" class="btn btn-danger btn-sm" id="btn-disk-recycle" disabled>
-                <svg class="ui-icon" aria-hidden="true"><use href="#i-recycle"></use></svg>Recycle
+                <span class="material-symbols-outlined ui-icon" aria-hidden="true">recycling</span>Recycle
               </button>
             </div>
           </div>
@@ -703,31 +656,31 @@
       <section class="tab-panel" id="tab-tools">
         <header class="page-header">
           <div>
-            <h1><svg class="ui-icon" aria-hidden="true"><use href="#i-wrench"></use></svg>Tools &amp; Health</h1>
+            <h1><span class="material-symbols-outlined ui-icon" aria-hidden="true">build</span>Tools &amp; Health</h1>
             <p class="subtitle">Integration checks, task monitoring, and restore points</p>
           </div>
-          <button class="btn btn-secondary" id="btn-tools-refresh"><svg class="ui-icon" aria-hidden="true"><use href="#i-refresh"></use></svg>Refresh</button>
+          <button class="btn btn-secondary" id="btn-tools-refresh"><span class="material-symbols-outlined ui-icon" aria-hidden="true">refresh</span>Refresh</button>
         </header>
 
         <div class="tools-grid section-gap">
           <div class="card">
-            <div class="card-header"><h2><svg class="ui-icon" aria-hidden="true"><use href="#i-shield"></use></svg>Integration Health</h2></div>
+            <div class="card-header"><h2><span class="material-symbols-outlined ui-icon" aria-hidden="true">shield</span>Integration Health</h2></div>
             <div id="integration-list" class="tools-list"><div class="loading-panel"><span class="spinner" role="status" aria-label="Loading"></span><div class="tools-row phantom-row"><span class="phantom phantom-icon"></span><div class="row-main"><span class="phantom" style="width:42%"></span><span class="phantom phantom-sub" style="width:70%"></span></div><span class="phantom" style="width:64px"></span></div><div class="tools-row phantom-row"><span class="phantom phantom-icon"></span><div class="row-main"><span class="phantom" style="width:36%"></span><span class="phantom phantom-sub" style="width:40%"></span></div><span class="phantom" style="width:48px"></span></div></div></div>
           </div>
           <div class="card">
             <div class="card-header">
-              <h2><svg class="ui-icon" aria-hidden="true"><use href="#i-clock"></use></svg>Monitored Scheduled Tasks</h2>
+              <h2><span class="material-symbols-outlined ui-icon" aria-hidden="true">schedule</span>Monitored Scheduled Tasks</h2>
             </div>
             <div id="task-monitor-list" class="tools-list"><div class="loading-panel"><span class="spinner" role="status" aria-label="Loading"></span><div class="tools-row phantom-row"><div class="row-main"><span class="phantom" style="width:52%"></span><span class="phantom phantom-sub" style="width:64%"></span></div><span class="phantom" style="width:72px"></span></div><div class="tools-row phantom-row"><div class="row-main"><span class="phantom" style="width:40%"></span><span class="phantom phantom-sub" style="width:58%"></span></div><span class="phantom" style="width:64px"></span></div></div></div>
-            <button type="button" class="watched-add-card" id="btn-add-task"><svg class="ui-icon" aria-hidden="true"><use href="#i-plus"></use></svg>Add a task</button>
+            <button type="button" class="watched-add-card" id="btn-add-task"><span class="material-symbols-outlined ui-icon" aria-hidden="true">add</span>Add a task</button>
           </div>
         </div>
 
         <div class="card section-gap">
-          <div class="card-header"><h2><svg class="ui-icon" aria-hidden="true"><use href="#i-restore"></use></svg>System Restore</h2></div>
+          <div class="card-header"><h2><span class="material-symbols-outlined ui-icon" aria-hidden="true">restore</span>System Restore</h2></div>
           <p class="muted note">A restore point lets you roll Windows back if an update or change causes trouble. Requires Administrator rights and System Protection enabled.</p>
           <p class="muted tools-restore-status" id="restore-status">Checking System Protection...</p>
-          <button class="btn btn-secondary" id="btn-restore-point"><svg class="ui-icon" aria-hidden="true"><use href="#i-restore"></use></svg>Create Restore Point Now</button>
+          <button class="btn btn-secondary" id="btn-restore-point"><span class="material-symbols-outlined ui-icon" aria-hidden="true">restore</span>Create Restore Point Now</button>
         </div>
       </section>
 
@@ -735,20 +688,20 @@
       <section class="tab-panel" id="tab-settings">
         <header class="page-header">
           <div>
-            <h1><svg class="ui-icon" aria-hidden="true"><use href="#i-gear"></use></svg>Settings</h1>
+            <h1><span class="material-symbols-outlined ui-icon" aria-hidden="true">settings</span>Settings</h1>
             <p class="subtitle">Startup, tray, notifications, appearance, background checks, and backup</p>
           </div>
         </header>
 
         <div class="tools-grid section-gap">
           <div class="card">
-            <div class="card-header"><h2><svg class="ui-icon" aria-hidden="true"><use href="#i-gear"></use></svg>App Settings</h2></div>
-            <label class="check-item pad"><input type="checkbox" id="set-autostart" /><svg class="ui-icon" aria-hidden="true"><use href="#i-windows"></use></svg>Start PC Care with Windows (minimized to tray)</label>
-            <label class="check-item pad"><input type="checkbox" id="set-tray" /><svg class="ui-icon" aria-hidden="true"><use href="#i-tray"></use></svg>Closing the window keeps PC Care in the tray</label>
-            <label class="check-item pad"><input type="checkbox" id="set-notify" /><svg class="ui-icon" aria-hidden="true"><use href="#i-bell"></use></svg>Desktop notifications (new updates, new startup items, watchdog)</label>
-            <label class="check-item pad"><input type="checkbox" id="set-restore" /><svg class="ui-icon" aria-hidden="true"><use href="#i-restore"></use></svg>Create a restore point before bulk app updates (needs Admin)</label>
+            <div class="card-header"><h2><span class="material-symbols-outlined ui-icon" aria-hidden="true">settings</span>App Settings</h2></div>
+            <label class="check-item pad"><input type="checkbox" id="set-autostart" /><span class="material-symbols-outlined ui-icon" aria-hidden="true">window</span>Start PC Care with Windows (minimized to tray)</label>
+            <label class="check-item pad"><input type="checkbox" id="set-tray" /><span class="material-symbols-outlined ui-icon" aria-hidden="true">dock_to_bottom</span>Closing the window keeps PC Care in the tray</label>
+            <label class="check-item pad"><input type="checkbox" id="set-notify" /><span class="material-symbols-outlined ui-icon" aria-hidden="true">notifications</span>Desktop notifications (new updates, new startup items, watchdog)</label>
+            <label class="check-item pad"><input type="checkbox" id="set-restore" /><span class="material-symbols-outlined ui-icon" aria-hidden="true">restore</span>Create a restore point before bulk app updates (needs Admin)</label>
             <div class="field tools-hours-field">
-              <label for="set-hours"><svg class="ui-icon" aria-hidden="true"><use href="#i-clock"></use></svg>Background check interval</label>
+              <label for="set-hours"><span class="material-symbols-outlined ui-icon" aria-hidden="true">schedule</span>Background check interval</label>
               <select id="set-hours">
                 <option value="1">Every 1 hour</option>
                 <option value="2">Every 2 hours</option>
@@ -763,9 +716,9 @@
           </div>
 
           <div class="card">
-            <div class="card-header"><h2><svg class="ui-icon" aria-hidden="true"><use href="#i-monitor"></use></svg>Appearance</h2></div>
+            <div class="card-header"><h2><span class="material-symbols-outlined ui-icon" aria-hidden="true">desktop_windows</span>Appearance</h2></div>
             <div class="field">
-              <label><svg class="ui-icon" aria-hidden="true"><use href="#i-monitor"></use></svg>Theme</label>
+              <label><span class="material-symbols-outlined ui-icon" aria-hidden="true">desktop_windows</span>Theme</label>
               <div class="choice-row" id="set-theme" role="group" aria-label="Theme">
                 <button type="button" class="choice-btn" data-value="light">Light</button>
                 <button type="button" class="choice-btn" data-value="dark">Dark</button>
@@ -773,7 +726,7 @@
               </div>
             </div>
             <div class="field">
-              <label><svg class="ui-icon" aria-hidden="true"><use href="#i-eye"></use></svg>Color</label>
+              <label><span class="material-symbols-outlined ui-icon" aria-hidden="true">visibility</span>Color</label>
               <div class="choice-row" id="set-color" role="group" aria-label="Color">
                 <button type="button" class="choice-btn active" data-value="system">System</button>
                 <button type="button" class="choice-btn" data-value="custom">Custom</button>
@@ -790,11 +743,11 @@
         </div>
 
         <div class="card section-gap">
-          <div class="card-header"><h2><svg class="ui-icon" aria-hidden="true"><use href="#i-save"></use></svg>Configuration Backup</h2></div>
+          <div class="card-header"><h2><span class="material-symbols-outlined ui-icon" aria-hidden="true">save</span>Configuration Backup</h2></div>
           <p class="muted note">Back up your PC Care settings (exclusions, watched apps, startup baseline) so a fresh Windows install can restore them.</p>
           <div class="row-actions">
-            <button class="btn btn-secondary" id="btn-export"><svg class="ui-icon" aria-hidden="true"><use href="#i-export"></use></svg>Export Settings</button>
-            <button class="btn btn-secondary" id="btn-import"><svg class="ui-icon" aria-hidden="true"><use href="#i-import"></use></svg>Import Settings</button>
+            <button class="btn btn-secondary" id="btn-export"><span class="material-symbols-outlined ui-icon" aria-hidden="true">upload</span>Export Settings</button>
+            <button class="btn btn-secondary" id="btn-import"><span class="material-symbols-outlined ui-icon" aria-hidden="true">download</span>Import Settings</button>
           </div>
           <div id="backup-result" class="muted note"></div>
         </div>
@@ -804,49 +757,107 @@
       <section class="tab-panel" id="tab-about">
         <header class="page-header">
           <div>
-            <h1><svg class="ui-icon" aria-hidden="true"><use href="#i-about"></use></svg>About PC Care</h1>
-            <p class="subtitle">Repository, license, libraries, and source</p>
+            <h1><span class="material-symbols-outlined ui-icon" aria-hidden="true">info</span>About PC Care</h1>
+            <p class="subtitle">Version, source repository, license, and open-source libraries</p>
           </div>
-          <span class="pill pill-blue" id="about-version"><span>Version 1.1.0</span><svg class="ui-icon" aria-hidden="true"><use href="#i-about"></use></svg></span>
+          <button type="button" class="btn btn-secondary" id="btn-copy-system-info" title="Copy the PC Care version and this PC's system details.">
+            <span class="material-symbols-outlined ui-icon" aria-hidden="true">content_copy</span>Copy System Info
+          </button>
         </header>
 
         <div class="card about-hero section-gap">
-          <div class="brand-icon about-hero-icon" aria-hidden="true">
+          <div class="about-hero-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
               <path d="m9 12 2 2 4-4"/>
             </svg>
           </div>
-          <div>
+          <div class="about-hero-copy">
             <h2>PC Care</h2>
-            <p class="about-lead">PC Care is MIT licensed. The window is plain HTML, CSS, and JavaScript. The Windows side is Rust. The tables below list the libraries compiled into this build and the license each one declares.</p>
+            <div class="about-hero-pills">
+              <span class="pill pill-blue" id="about-version"><span>V1.1.0</span></span>
+              <span class="pill pill-green" title="PC Care is released under the MIT license.">MIT</span>
+              <span class="pill pill-muted" title="The Windows side is Rust. The window is HTML, CSS, and JavaScript.">Rust · HTML/CSS/JS</span>
+            </div>
+            <p class="about-lead">Native Windows maintenance utility built with Rust and a lightweight web UI.</p>
           </div>
-        </div>
-
-        <div class="card section-gap" id="about-contributors">
-          <div class="card-header">
-            <h2><svg class="ui-icon" aria-hidden="true"><use href="#i-github"></use></svg>Repository</h2>
-            <button type="button" class="btn btn-secondary btn-sm about-repo" data-open-url="https://github.com/JiveTurkey80/pc-care" title="Open the PC Care Git repository.">
-              <svg class="ui-icon" aria-hidden="true"><use href="#i-github"></use></svg>Git Repository
+          <div class="about-hero-actions">
+            <button type="button" class="btn btn-primary" id="btn-about-check-updates" title="Open the PC Care releases page on GitHub.">
+              <span class="material-symbols-outlined ui-icon" aria-hidden="true">refresh</span>Check for Updates
+            </button>
+            <button type="button" class="btn btn-secondary" data-open-url="https://github.com/JiveTurkey80/pc-care" title="Open the Git repository on GitHub.">
+              <svg class="ui-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/></svg>GitHub
+            </button>
+            <button type="button" class="btn btn-secondary" data-open-url="https://github.com/JiveTurkey80/pc-care/issues/new" title="Open a new issue on GitHub.">
+              <span class="material-symbols-outlined ui-icon" aria-hidden="true">bug_report</span>Report Issue
             </button>
           </div>
-          <ul class="about-people">
-            <li>
-              <button type="button" class="pill pill-lg pill-blue about-person-link" data-open-url="https://github.com/JiveTurkey80" title="Open Ryan's GitHub page.">
-                <img class="about-person-avatar" src="img/contributor-jiveturkey80.png" alt="" width="28" height="28" />
-                <span>Ryan</span>
-              </button>
-            </li>
-          </ul>
         </div>
 
-        <div class="card section-gap" id="about-license">
-          <div class="card-header">
-            <h2><svg class="ui-icon" aria-hidden="true"><use href="#i-file"></use></svg>License</h2>
-            <span class="pill pill-green"><span>MIT</span></span>
+        <div class="two-col about-split">
+          <div class="card" id="about-contributors">
+            <div class="card-header">
+              <h2><svg class="ui-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/></svg>Repository</h2>
+              <div class="header-actions">
+                <button type="button" class="btn btn-secondary btn-sm about-repo" data-open-url="https://github.com/JiveTurkey80/pc-care/commits/main" title="Open the commit history on GitHub.">
+                  <span class="material-symbols-outlined ui-icon" aria-hidden="true">commit</span>Commits
+                </button>
+                <button type="button" class="btn btn-secondary btn-sm about-repo" data-open-url="https://github.com/JiveTurkey80/pc-care/issues" title="Open the issue tracker on GitHub.">
+                  <span class="material-symbols-outlined ui-icon" aria-hidden="true">bug_report</span>Issues
+                </button>
+              </div>
+            </div>
+            <div class="about-remote-row">
+              <div>
+                <div class="muted">Remote</div>
+                <button type="button" class="about-repo-link" data-open-url="https://github.com/JiveTurkey80/pc-care" title="Open the Git repository on GitHub.">JiveTurkey80/pc-care</button>
+              </div>
+              <div class="about-remote-pills">
+                <span class="pill pill-blue" title="Anyone can clone this repository.">Public</span>
+                <button type="button" class="pill pill-muted" data-open-url="https://github.com/JiveTurkey80/pc-care/tree/main" title="Open the main branch on GitHub.">main<span class="material-symbols-outlined ui-icon" aria-hidden="true">account_tree</span></button>
+              </div>
+            </div>
+            <div class="about-clone-modes" id="about-clone-modes">
+              <button type="button" class="chip active" data-about-clone="https">HTTPS</button>
+              <button type="button" class="chip" data-about-clone="ssh">SSH</button>
+            </div>
+            <div class="about-clone-row">
+              <code class="about-clone-url" id="about-clone-url">https://github.com/JiveTurkey80/pc-care.git</code>
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-copy-clone" data-copy-text="https://github.com/JiveTurkey80/pc-care.git" title="Copy the clone URL.">
+                <span class="material-symbols-outlined ui-icon" aria-hidden="true">content_copy</span>Copy
+              </button>
+            </div>
+            <div class="about-commit-row">
+              <div>
+                <div class="muted">Latest commit</div>
+                <div class="about-commit-main">
+                  <button type="button" class="about-repo-link" data-open-url="https://github.com/JiveTurkey80/pc-care/commit/9b43ba2" title="Open this commit on GitHub.">9b43ba2</button>
+                  <span class="muted">Add README.md and sync bundle version to 1.1.0</span>
+                </div>
+              </div>
+              <div class="about-commit-push">
+                <div class="muted">Last push</div>
+                <div>Dec 22, 2026</div>
+              </div>
+            </div>
+            <div class="sub-heading">Contributors</div>
+            <ul class="about-people">
+              <li>
+                <button type="button" class="about-person-link" data-open-url="https://github.com/JiveTurkey80" title="Open Ryan's GitHub page.">
+                  <img class="about-person-avatar" src="img/contributor-jiveturkey80.png" alt="" width="28" height="28" />
+                  <span>Ryan</span>
+                </button>
+              </li>
+            </ul>
           </div>
-          <p class="about-lead">Copyright (c) 2026 Ryan. This is the license named in the PC Care package metadata. The full MIT text is in the LICENSE file at the root of the repository.</p>
-          <pre class="about-license-text" id="about-license-text">MIT License
+
+          <div class="card about-license-card" id="about-license">
+            <div class="card-header">
+              <h2><span class="material-symbols-outlined ui-icon" aria-hidden="true">description</span>License <span class="pill pill-green" title="PC Care is released under the MIT license.">MIT</span></h2>
+              <button type="button" class="about-repo-link" data-open-url="https://github.com/JiveTurkey80/pc-care/blob/main/LICENSE" title="Open the MIT license file on GitHub.">LICENSE on GitHub</button>
+            </div>
+            <p class="about-lead">Copyright (c) 2026 Ryan</p>
+            <pre class="about-license-text" id="about-license-text">MIT License
 
 Copyright (c) 2026 Ryan
 
@@ -867,106 +878,91 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.</pre>
-          <button type="button" class="btn btn-secondary btn-sm about-repo" data-open-url="https://github.com/JiveTurkey80/pc-care/blob/main/LICENSE" title="Open the MIT license file on GitHub.">
-            <svg class="ui-icon" aria-hidden="true"><use href="#i-github"></use></svg>LICENSE on GitHub
-          </button>
+          </div>
         </div>
 
         <div class="card" id="about-libraries">
           <div class="card-header">
-            <h2><svg class="ui-icon" aria-hidden="true"><use href="#i-code"></use></svg>Libraries</h2>
+            <h2>Open-Source Libraries</h2>
           </div>
-          <div class="about-table">
+          <div class="about-lib-toolbar">
+            <div class="about-lib-tabs" id="about-lib-tabs">
+              <button type="button" class="chip active" data-about-lib="rust">Rust Crates (12)</button>
+              <button type="button" class="chip" data-about-lib="frontend">Frontend (1)</button>
+            </div>
+          </div>
+          <div class="about-table" id="about-lib-table">
             <div class="about-table-head">
-              <span><svg class="ui-icon" aria-hidden="true"><use href="#i-list"></use></svg>Library</span>
-              <span><svg class="ui-icon" aria-hidden="true"><use href="#i-wrench"></use></svg>Used for</span>
-              <span><svg class="ui-icon" aria-hidden="true"><use href="#i-file"></use></svg>License</span>
-              <span><svg class="ui-icon" aria-hidden="true"><use href="#i-download"></use></svg>Version</span>
-              <span class="about-table-end"><svg class="ui-icon" aria-hidden="true"><use href="#i-export"></use></svg>Source</span>
+              <span>Library</span>
+              <span>Version</span>
+              <span>License</span>
             </div>
-            <div class="about-table-row">
-              <div class="about-lib-name">Tauri</div>
-              <div class="muted">Window, tray, and commands</div>
+            <div class="about-table-body">
+            <div class="about-table-row" data-lib-kind="rust" data-lib-text="tauri window tray commands apache mit">
+              <button type="button" class="about-repo-link about-lib-name" data-open-url="https://github.com/tauri-apps/tauri" title="Open the Tauri repository.">tauri</button>
+              <div class="muted">2.13.1</div>
               <div class="muted about-lib-license">Apache-2.0 OR MIT</div>
-              <span class="pill pill-muted"><span>2.13.1</span></span>
-              <button type="button" class="btn btn-ghost btn-sm" data-open-url="https://github.com/tauri-apps/tauri">Repository</button>
             </div>
-            <div class="about-table-row">
-              <div class="about-lib-name">tauri-plugin-notification</div>
-              <div class="muted">Desktop notifications</div>
+            <div class="about-table-row" data-lib-kind="rust" data-lib-text="tauri-plugin-notification desktop notifications apache mit">
+              <button type="button" class="about-repo-link about-lib-name" data-open-url="https://github.com/tauri-apps/plugins-workspace" title="Open the Tauri plugins repository.">tauri-plugin-notification</button>
+              <div class="muted">2.8.1</div>
               <div class="muted about-lib-license">Apache-2.0 OR MIT</div>
-              <span class="pill pill-muted"><span>2.8.1</span></span>
-              <button type="button" class="btn btn-ghost btn-sm" data-open-url="https://github.com/tauri-apps/plugins-workspace">Repository</button>
             </div>
-            <div class="about-table-row">
-              <div class="about-lib-name">tauri-plugin-single-instance</div>
-              <div class="muted">Keeps one PC Care window</div>
+            <div class="about-table-row" data-lib-kind="rust" data-lib-text="tauri-plugin-single-instance one window apache mit">
+              <button type="button" class="about-repo-link about-lib-name" data-open-url="https://github.com/tauri-apps/plugins-workspace" title="Open the Tauri plugins repository.">tauri-plugin-single-instance</button>
+              <div class="muted">2.5.5</div>
               <div class="muted about-lib-license">Apache-2.0 OR MIT</div>
-              <span class="pill pill-muted"><span>2.5.5</span></span>
-              <button type="button" class="btn btn-ghost btn-sm" data-open-url="https://github.com/tauri-apps/plugins-workspace">Repository</button>
             </div>
-            <div class="about-table-row">
-              <div class="about-lib-name">windows</div>
-              <div class="muted">Windows API</div>
+            <div class="about-table-row" data-lib-kind="rust" data-lib-text="windows windows api mit apache">
+              <button type="button" class="about-repo-link about-lib-name" data-open-url="https://github.com/microsoft/windows-rs" title="Open the windows-rs repository.">windows</button>
+              <div class="muted">0.57.0</div>
               <div class="muted about-lib-license">MIT OR Apache-2.0</div>
-              <span class="pill pill-muted"><span>0.57.0</span></span>
-              <button type="button" class="btn btn-ghost btn-sm" data-open-url="https://github.com/microsoft/windows-rs">Repository</button>
             </div>
-            <div class="about-table-row">
-              <div class="about-lib-name">sysinfo</div>
-              <div class="muted">Memory, uptime, and processes</div>
+            <div class="about-table-row" data-lib-kind="rust" data-lib-text="sysinfo memory uptime processes mit">
+              <button type="button" class="about-repo-link about-lib-name" data-open-url="https://github.com/GuillaumeGomez/sysinfo" title="Open the sysinfo repository.">sysinfo</button>
+              <div class="muted">0.33.1</div>
               <div class="muted about-lib-license">MIT</div>
-              <span class="pill pill-muted"><span>0.33.1</span></span>
-              <button type="button" class="btn btn-ghost btn-sm" data-open-url="https://github.com/GuillaumeGomez/sysinfo">Repository</button>
             </div>
-            <div class="about-table-row">
-              <div class="about-lib-name">winreg</div>
-              <div class="muted">Registry reads and writes</div>
+            <div class="about-table-row" data-lib-kind="rust" data-lib-text="winreg registry mit">
+              <button type="button" class="about-repo-link about-lib-name" data-open-url="https://github.com/gentoo90/winreg-rs" title="Open the winreg repository.">winreg</button>
+              <div class="muted">0.52.0</div>
               <div class="muted about-lib-license">MIT</div>
-              <span class="pill pill-muted"><span>0.52.0</span></span>
-              <button type="button" class="btn btn-ghost btn-sm" data-open-url="https://github.com/gentoo90/winreg-rs">Repository</button>
             </div>
-            <div class="about-table-row">
-              <div class="about-lib-name">serde</div>
-              <div class="muted">Settings and command data</div>
+            <div class="about-table-row" data-lib-kind="rust" data-lib-text="serde settings command data mit apache">
+              <button type="button" class="about-repo-link about-lib-name" data-open-url="https://github.com/serde-rs/serde" title="Open the serde repository.">serde</button>
+              <div class="muted">1.0.230</div>
               <div class="muted about-lib-license">MIT OR Apache-2.0</div>
-              <span class="pill pill-muted"><span>1.0.230</span></span>
-              <button type="button" class="btn btn-ghost btn-sm" data-open-url="https://github.com/serde-rs/serde">Repository</button>
             </div>
-            <div class="about-table-row">
-              <div class="about-lib-name">serde_json</div>
-              <div class="muted">JSON for settings and scans</div>
+            <div class="about-table-row" data-lib-kind="rust" data-lib-text="serde_json json settings scans mit apache">
+              <button type="button" class="about-repo-link about-lib-name" data-open-url="https://github.com/serde-rs/json" title="Open the serde_json repository.">serde_json</button>
+              <div class="muted">1.0.157</div>
               <div class="muted about-lib-license">MIT OR Apache-2.0</div>
-              <span class="pill pill-muted"><span>1.0.157</span></span>
-              <button type="button" class="btn btn-ghost btn-sm" data-open-url="https://github.com/serde-rs/json">Repository</button>
             </div>
-            <div class="about-table-row">
-              <div class="about-lib-name">chrono</div>
-              <div class="muted">Dates and times</div>
+            <div class="about-table-row" data-lib-kind="rust" data-lib-text="chrono dates times mit apache">
+              <button type="button" class="about-repo-link about-lib-name" data-open-url="https://github.com/chronotope/chrono" title="Open the chrono repository.">chrono</button>
+              <div class="muted">0.4.46</div>
               <div class="muted about-lib-license">MIT OR Apache-2.0</div>
-              <span class="pill pill-muted"><span>0.4.46</span></span>
-              <button type="button" class="btn btn-ghost btn-sm" data-open-url="https://github.com/chronotope/chrono">Repository</button>
             </div>
-            <div class="about-table-row">
-              <div class="about-lib-name">walkdir</div>
-              <div class="muted">Folder size scans</div>
+            <div class="about-table-row" data-lib-kind="rust" data-lib-text="walkdir folder size scans unlicense mit">
+              <button type="button" class="about-repo-link about-lib-name" data-open-url="https://github.com/BurntSushi/walkdir" title="Open the walkdir repository.">walkdir</button>
+              <div class="muted">2.5.1</div>
               <div class="muted about-lib-license">Unlicense/MIT</div>
-              <span class="pill pill-muted"><span>2.5.1</span></span>
-              <button type="button" class="btn btn-ghost btn-sm" data-open-url="https://github.com/BurntSushi/walkdir">Repository</button>
             </div>
-            <div class="about-table-row">
-              <div class="about-lib-name">png</div>
-              <div class="muted">App icons from executable files</div>
+            <div class="about-table-row" data-lib-kind="rust" data-lib-text="png app icons executable mit apache">
+              <button type="button" class="about-repo-link about-lib-name" data-open-url="https://github.com/image-rs/image-png" title="Open the png repository.">png</button>
+              <div class="muted">0.17.16</div>
               <div class="muted about-lib-license">MIT OR Apache-2.0</div>
-              <span class="pill pill-muted"><span>0.17.16</span></span>
-              <button type="button" class="btn btn-ghost btn-sm" data-open-url="https://github.com/image-rs/image-png">Repository</button>
             </div>
-            <div class="about-table-row">
-              <div class="about-lib-name">tauri-build</div>
-              <div class="muted">Build step for the desktop shell</div>
+            <div class="about-table-row" data-lib-kind="rust" data-lib-text="tauri-build desktop shell apache mit">
+              <button type="button" class="about-repo-link about-lib-name" data-open-url="https://github.com/tauri-apps/tauri" title="Open the Tauri repository.">tauri-build</button>
+              <div class="muted">2.8.1</div>
               <div class="muted about-lib-license">Apache-2.0 OR MIT</div>
-              <span class="pill pill-muted"><span>2.8.1</span></span>
-              <button type="button" class="btn btn-ghost btn-sm" data-open-url="https://github.com/tauri-apps/tauri">Repository</button>
+            </div>
+            <div class="about-table-row hidden" data-lib-kind="frontend" data-lib-text="material-symbols icon font apache">
+              <button type="button" class="about-repo-link about-lib-name" data-open-url="https://github.com/google/material-design-icons" title="Open the Material Symbols repository.">material-symbols</button>
+              <div class="muted">0.51.0</div>
+              <div class="muted about-lib-license">Apache-2.0</div>
+            </div>
             </div>
           </div>
         </div>
@@ -978,9 +974,9 @@ SOFTWARE.</pre>
     <button type="button" class="modal-backdrop" id="watched-modal-backdrop" aria-label="Close"></button>
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="watched-modal-title">
       <div class="card-header">
-        <h2 id="watched-modal-title"><svg class="ui-icon" aria-hidden="true"><use href="#i-plus"></use></svg>Add a watched app</h2>
+        <h2 id="watched-modal-title"><span class="material-symbols-outlined ui-icon" aria-hidden="true">add</span>Add a watched app</h2>
         <button type="button" class="icon-btn" id="btn-close-watched-modal" title="Close" aria-label="Close">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          <span class="material-symbols-outlined ui-icon" aria-hidden="true">close</span>
         </button>
       </div>
       <p class="muted watched-modal-note">Showing running apps.</p>
@@ -995,9 +991,9 @@ SOFTWARE.</pre>
     <button type="button" class="modal-backdrop" id="task-modal-backdrop" aria-label="Close"></button>
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="task-modal-title">
       <div class="card-header">
-        <h2 id="task-modal-title"><svg class="ui-icon" aria-hidden="true"><use href="#i-plus"></use></svg>Add a scheduled task</h2>
+        <h2 id="task-modal-title"><span class="material-symbols-outlined ui-icon" aria-hidden="true">add</span>Add a scheduled task</h2>
         <button type="button" class="icon-btn" id="btn-close-task-modal" title="Close" aria-label="Close">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          <span class="material-symbols-outlined ui-icon" aria-hidden="true">close</span>
         </button>
       </div>
       <p class="muted watched-modal-note">Showing scheduled tasks that are not already watched.</p>
@@ -1011,7 +1007,7 @@ SOFTWARE.</pre>
   <div id="sched-time-modal" class="modal hidden">
     <button type="button" class="modal-backdrop" id="sched-time-modal-backdrop" aria-label="Cancel"></button>
     <div class="modal-card sched-time-card" role="dialog" aria-modal="true" aria-labelledby="sched-time-modal-title">
-      <h2 id="sched-time-modal-title" class="sched-time-title"><svg class="ui-icon" aria-hidden="true"><use href="#i-clock"></use></svg>Select time</h2>
+      <h2 id="sched-time-modal-title" class="sched-time-title"><span class="material-symbols-outlined ui-icon" aria-hidden="true">schedule</span>Select time</h2>
       <div class="sched-material-head">
         <div class="sched-clock-readout">
           <input type="text" inputmode="numeric" maxlength="2" class="sched-clock-part active" id="sched-clock-hour" data-clock-mode="hour" value="10" aria-label="Hour" autocomplete="off" />
@@ -1029,8 +1025,8 @@ SOFTWARE.</pre>
         </div>
       </div>
       <div class="sched-material-actions">
-        <button type="button" class="sched-material-btn" id="btn-sched-time-cancel"><svg class="ui-icon" aria-hidden="true"><use href="#i-close"></use></svg>Cancel</button>
-        <button type="button" class="sched-material-btn ok" id="btn-sched-time-set"><svg class="ui-icon" aria-hidden="true"><use href="#i-check"></use></svg>OK</button>
+        <button type="button" class="sched-material-btn" id="btn-sched-time-cancel"><span class="material-symbols-outlined ui-icon" aria-hidden="true">close</span>Cancel</button>
+        <button type="button" class="sched-material-btn ok" id="btn-sched-time-set"><span class="material-symbols-outlined ui-icon" aria-hidden="true">check</span>OK</button>
       </div>
     </div>
   </div>
@@ -1038,11 +1034,11 @@ SOFTWARE.</pre>
   <div id="confirm-modal" class="modal confirm-modal hidden">
     <button type="button" class="modal-backdrop" id="confirm-modal-backdrop" aria-label="Cancel"></button>
     <div class="modal-card confirm-card" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title">
-      <h2 id="confirm-modal-title"><svg class="ui-icon" aria-hidden="true"><use href="#i-warning"></use></svg>Please confirm</h2>
+      <h2 id="confirm-modal-title"><span class="material-symbols-outlined ui-icon" aria-hidden="true">warning</span>Please confirm</h2>
       <p id="confirm-modal-message" class="confirm-message"></p>
       <div class="confirm-actions">
-        <button type="button" class="btn btn-secondary" id="btn-confirm-cancel"><svg class="ui-icon" aria-hidden="true"><use href="#i-close"></use></svg>Cancel</button>
-        <button type="button" class="btn btn-primary" id="btn-confirm-ok"><svg class="ui-icon" aria-hidden="true"><use href="#i-check"></use></svg>Confirm</button>
+        <button type="button" class="btn btn-secondary" id="btn-confirm-cancel"><span class="material-symbols-outlined ui-icon" aria-hidden="true">close</span>Cancel</button>
+        <button type="button" class="btn btn-primary" id="btn-confirm-ok"><span class="material-symbols-outlined ui-icon" aria-hidden="true">check</span>Confirm</button>
       </div>
     </div>
   </div>

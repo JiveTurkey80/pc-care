@@ -113,8 +113,59 @@ function spinnerHtml() {
   return `<span class="spinner" role="status" aria-label="Loading"></span>`;
 }
 
+const UI_ICONS = {
+  grid: "grid_view",
+  download: "download",
+  trash: "delete",
+  shield: "shield",
+  clock: "schedule",
+  disk: "hard_drive",
+  wrench: "build",
+  info: "info",
+  about: "info",
+  refresh: "refresh",
+  play: "play_arrow",
+  check: "check",
+  close: "close",
+  search: "search",
+  stop: "stop",
+  folder: "folder",
+  copy: "content_copy",
+  pin: "push_pin",
+  ban: "block",
+  history: "history",
+  plus: "add",
+  minus: "remove",
+  gear: "settings",
+  edit: "edit",
+  save: "save",
+  export: "upload",
+  import: "download",
+  restore: "restore",
+  restart: "restart_alt",
+  warning: "warning",
+  memory: "memory",
+  calendar: "calendar_month",
+  plug: "power",
+  monitor: "desktop_windows",
+  file: "description",
+  recycle: "recycling",
+  bell: "notifications",
+  tray: "dock_to_bottom",
+  broom: "cleaning_services",
+  eye: "visibility",
+  list: "list",
+  gpu: "sports_esports",
+  windows: "window",
+  code: "code",
+  user: "person",
+  more: "more_horiz",
+  public: "public",
+};
+
 function uiIcon(name) {
-  return `<svg class="ui-icon" aria-hidden="true"><use href="#i-${name}"></use></svg>`;
+  const glyph = UI_ICONS[name] || name;
+  return `<span class="material-symbols-outlined ui-icon" aria-hidden="true">${glyph}</span>`;
 }
 
 function withIcon(name, text) {
@@ -279,17 +330,84 @@ document.querySelectorAll(".nav-item").forEach((btn) => {
   });
 });
 
+const ABOUT_CLONE = {
+  https: "https://github.com/JiveTurkey80/pc-care.git",
+  ssh: "git@github.com:JiveTurkey80/pc-care.git",
+};
+
+let aboutLibKind = "rust";
+
+async function aboutVersion() {
+  try {
+    return (await window.__TAURI__.app.getVersion()) || "1.1.0";
+  } catch {
+    return "1.1.0";
+  }
+}
+
 async function loadAbout() {
   const versionEl = document.getElementById("about-version");
   if (!versionEl) return;
+  const version = await aboutVersion();
+  versionEl.innerHTML = `<span>V${escapeHtml(version)}</span>`;
+  versionEl.title = `This copy of PC Care is version ${version}.`;
+  filterAboutLibraries();
+}
+
+document.getElementById("btn-copy-system-info")?.addEventListener("click", async () => {
   try {
-    const version = await window.__TAURI__.app.getVersion();
-    if (version) versionEl.innerHTML = `<span>Version ${escapeHtml(version)}</span>${uiIcon("about")}`;
-    versionEl.title = `This copy of PC Care is version ${version || "1.1.0"}.`;
-  } catch {
-    versionEl.innerHTML = `<span>Version 1.1.0</span>${uiIcon("about")}`;
-    versionEl.title = "This copy of PC Care is version 1.1.0.";
+    await copyAboutSystemInfo();
+    showToast("Copied system info", "success");
+  } catch (err) {
+    showToast(`Could not copy: ${err}`, "error");
   }
+});
+
+document.getElementById("btn-about-check-updates")?.addEventListener("click", async () => {
+  try {
+    await invoke("open_https_url", { url: "https://github.com/JiveTurkey80/pc-care/releases" });
+  } catch (err) {
+    showToast(String(err), "error");
+  }
+});
+
+function setAboutClone(kind) {
+  const url = ABOUT_CLONE[kind] || ABOUT_CLONE.https;
+  const urlEl = document.getElementById("about-clone-url");
+  const copyBtn = document.getElementById("btn-copy-clone");
+  if (urlEl) urlEl.textContent = url;
+  if (copyBtn) copyBtn.dataset.copyText = url;
+  document.querySelectorAll("#about-clone-modes [data-about-clone]").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.aboutClone === kind);
+  });
+}
+
+function filterAboutLibraries() {
+  document.querySelectorAll("#about-lib-table .about-table-row").forEach((row) => {
+    row.classList.toggle("hidden", row.dataset.libKind !== aboutLibKind);
+  });
+}
+
+async function copyAboutSystemInfo() {
+  const version = await aboutVersion();
+  let health = state.health;
+  if (!health) {
+    try {
+      health = await invoke("get_health");
+      state.health = health;
+    } catch {
+      health = null;
+    }
+  }
+  const lines = [
+    `PC Care ${version}`,
+    health?.os_name ? `OS: ${health.os_name}` : "",
+    health?.cpu_name ? `CPU: ${health.cpu_name}` : "",
+    health ? `Administrator: ${health.is_admin ? "yes" : "no"}` : "",
+    "Repository: https://github.com/JiveTurkey80/pc-care",
+    "License: MIT",
+  ].filter(Boolean);
+  await navigator.clipboard.writeText(lines.join("\n"));
 }
 
 // ================= OVERVIEW / HEALTH =================
@@ -385,7 +503,7 @@ function renderDrives(drives) {
         return `
               <div class="drive-row">
                 <div class="drive-main">
-                  <span class="drive-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M3 10h18"/></svg></span>
+                  <span class="drive-icon" aria-hidden="true">${uiIcon("disk")}</span>
                   <div class="drive-copy">
                     <div class="drive-top">
                       <span class="drive-name">${escapeHtml(d.letter)} ${escapeHtml(d.label)}</span>
@@ -399,7 +517,7 @@ function renderDrives(drives) {
       return `
             <div class="drive-row">
               <div class="drive-main">
-                <span class="drive-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M3 10h18"/></svg></span>
+                <span class="drive-icon" aria-hidden="true">${uiIcon("disk")}</span>
                 <div class="drive-copy">
                   <div class="drive-top">
                     <span class="drive-name" title="${escapeHtml(d.letter)} ${escapeHtml(d.label)}">${escapeHtml(d.letter)} ${escapeHtml(d.label)}</span>
@@ -496,7 +614,7 @@ function renderWatchedApps() {
           <span class="pill ${w.running ? "pill-green" : "pill-muted"}" title="${w.running ? `${escapeHtml(w.name)} is running.` : `${escapeHtml(w.name)} is not running right now.`}">${w.running ? "Running" : "Not Running"}</span>
           <span class="watched-auto" title="If this is on, PC Care starts the app again when it stops.">Auto-restart</span>
           <button type="button" class="startup-toggle${w.auto_restart ? " on" : ""}" role="switch" aria-checked="${w.auto_restart ? "true" : "false"}" title="${w.path_known ? (w.auto_restart ? `Auto-restart is on. PC Care will start ${escapeHtml(w.name)} again if it stops.` : `Turn on auto-restart so PC Care starts ${escapeHtml(w.name)} again if it stops.`) : "Open the app once while PC Care is running so its path can be learned, then auto-restart can be turned on."}" data-autorestart-toggle="${escapeHtml(w.name)}" data-enable="${w.auto_restart ? "false" : "true"}"><span class="startup-toggle-knob"></span></button>
-          <button type="button" class="icon-btn watched-remove" data-watched-remove="${escapeHtml(w.name)}" title="Stop watching ${escapeHtml(w.name)}. PC Care will ask before removing it." aria-label="Stop watching ${escapeHtml(w.name)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+          <button type="button" class="icon-btn watched-remove" data-watched-remove="${escapeHtml(w.name)}" title="Stop watching ${escapeHtml(w.name)}. PC Care will ask before removing it." aria-label="Stop watching ${escapeHtml(w.name)}">${uiIcon("close")}</button>
         </span>
       </div>`;
     })
@@ -807,7 +925,7 @@ function updateMenuHtml(id, items) {
   return `
     <div class="startup-menu-wrap">
       <button type="button" class="icon-btn" data-update-menu="1" title="More actions for this app, such as pin or exclude." aria-label="More actions">
-        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="6" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18" cy="12" r="1.7"/></svg>
+        ${uiIcon("more")}
       </button>
       <div class="startup-menu">
         ${items
@@ -1277,20 +1395,14 @@ function cleanerIsLoading() {
 
 function cleanerIconHtml(id) {
   const icons = {
-    user_temp:
-      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 11v6"/><path d="m9 14 3 3 3-3"/></svg>',
-    recycle_bin:
-      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>',
-    shader_cache:
-      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 11h4"/><path d="M8 9v4"/><circle cx="15.5" cy="10.5" r="0.8" fill="currentColor" stroke="none"/><circle cx="17.5" cy="12.5" r="0.8" fill="currentColor" stroke="none"/><path d="M17.3 5H6.7a4 4 0 0 0-3.9 3.2L2 14.5A3.5 3.5 0 0 0 5.4 19c1.3 0 2.4-.7 3-1.8L9.5 15h5l1.1 2.2c.6 1.1 1.7 1.8 3 1.8A3.5 3.5 0 0 0 22 14.5l-.8-6.3A4 4 0 0 0 17.3 5z"/></svg>',
-    windows_temp:
-      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8"/><path d="M12 16v4"/></svg>',
-    windows_update:
-      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/></svg>',
-    dev_caches:
-      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="8 8 4 12 8 16"/><polyline points="16 8 20 12 16 16"/><path d="m13 6-2 12"/></svg>',
+    user_temp: "folder",
+    recycle_bin: "recycle",
+    shader_cache: "gpu",
+    windows_temp: "monitor",
+    windows_update: "windows",
+    dev_caches: "code",
   };
-  return `<span class="clean-icon">${icons[id] || icons.windows_temp}</span>`;
+  return `<span class="clean-icon">${uiIcon(icons[id] || "monitor")}</span>`;
 }
 
 function cleanerRevealPath(cat) {
@@ -1484,7 +1596,7 @@ function renderCleaner() {
                 <div>${pill}</div>
                 ${
                   reveal
-                    ? `<button type="button" class="icon-btn" data-reveal="${escapeHtml(reveal)}" title="Open this folder in File Explorer." aria-label="Open folder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></button>`
+                    ? `<button type="button" class="icon-btn" data-reveal="${escapeHtml(reveal)}" title="Open this folder in File Explorer." aria-label="Open folder">${uiIcon("folder")}</button>`
                     : ""
                 }
               </div>
@@ -1708,7 +1820,7 @@ function startupMenuHtml(item) {
   return `
     <div class="startup-menu-wrap">
       <button type="button" class="icon-btn" data-startup-menu="1" data-startup-id="${escapeHtml(item.unique_id)}" title="More actions: open the file, copy the command, or remove this startup item." aria-label="More actions">
-        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="6" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18" cy="12" r="1.7"/></svg>
+        ${uiIcon("more")}
       </button>
       <div class="startup-menu">
         <button type="button" data-startup-open="${escapeHtml(item.unique_id)}" title="Open the folder that contains this startup program.">${uiIcon("folder")}Open File Location</button>
@@ -1745,7 +1857,7 @@ function startupRowHtml(item, review) {
             ? `<button class="btn btn-subtle btn-sm" data-mark-known="${escapeHtml(item.unique_id)}" title="Mark ${escapeHtml(item.name)} as known so it leaves the review list.">${uiIcon("check")}Mark Known</button>`
             : ""
         }
-        <button type="button" class="icon-btn" data-google-startup="${escapeHtml(googleQuery)}" title="Search online for this startup item with your default search." aria-label="Search Online"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
+        <button type="button" class="icon-btn" data-google-startup="${escapeHtml(googleQuery)}" title="Search online for this startup item with your default search." aria-label="Search Online">${uiIcon("public")}</button>
         ${startupMenuHtml(item)}
       </div>
     </div>`;
@@ -1909,8 +2021,7 @@ function setupSearchClearButtons() {
     btn.className = "search-clear hidden";
     btn.setAttribute("aria-label", "Clear search");
     btn.title = "Clear this search box.";
-    btn.innerHTML =
-      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
+    btn.innerHTML = uiIcon("close");
     wrap.appendChild(btn);
 
     const syncClear = () => {
@@ -2582,6 +2693,27 @@ document.addEventListener("click", async (e) => {
     }
     return;
   }
+  if (d.copyText) {
+    try {
+      await navigator.clipboard.writeText(d.copyText);
+      showToast("Copied", "success");
+    } catch (err) {
+      showToast(`Could not copy: ${err}`, "error");
+    }
+    return;
+  }
+  if (d.aboutClone) {
+    setAboutClone(d.aboutClone);
+    return;
+  }
+  if (d.aboutLib) {
+    aboutLibKind = d.aboutLib;
+    document.querySelectorAll("#about-lib-tabs [data-about-lib]").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.aboutLib === aboutLibKind);
+    });
+    filterAboutLibraries();
+    return;
+  }
 
   try {
     if (d.reconnectLetter) {
@@ -2867,9 +2999,9 @@ function diskFreeBytes(d) {
 function diskIconSvg(d) {
   const media = `${d.media_type || ""} ${d.bus_type || ""}`.toLowerCase();
   if (media.includes("hdd") || media.includes("unspecified")) {
-    return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.7 4 3 9 3s9-1.3 9-3V5"/><path d="M3 12c0 1.7 4 3 9 3s9-1.3 9-3"/></svg>`;
+    return uiIcon("disk");
   }
-  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h2M11 10h2M15 10h2M7 14h10"/></svg>`;
+  return `<span class="material-symbols-outlined ui-icon" aria-hidden="true">memory</span>`;
 }
 
 function diskHealthCardsHtml(disks) {
@@ -3034,7 +3166,7 @@ function diskScanRunning() {
 }
 
 function diskScanButtonHtml() {
-  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg> Scan`;
+  return `${uiIcon("search")} Scan`;
 }
 
 function setDiskSearchMode(mode) {
@@ -4242,13 +4374,25 @@ function applyStaticTooltips() {
     ['#set-color [data-value="system"]', "Use the Windows accent color."],
     ['#set-color [data-value="custom"]', "Pick a custom accent color for PC Care."],
     ["#set-custom-color", "Pick the custom accent color."],
-    ["#tab-about h1", "The Git repository, the MIT license, libraries PC Care uses, and contributors."],
+    ["#tab-about h1", "The version, Git repository, MIT license, and open-source libraries."],
     ["#about-version", "The installed PC Care version."],
-    ["#about-contributors h2", "The PC Care Git repository and the people who contributed to it."],
+    ["#btn-copy-system-info", "Copy the PC Care version and this PC's system details."],
+    ["#btn-about-check-updates", "Open the PC Care releases page on GitHub."],
+    ["#about-contributors h2", "The Git remote, clone URL, default branch, and commit history."],
     [".about-person-link", "Open this contributor's GitHub page."],
-    ["#about-contributors .about-repo", "Open the PC Care Git repository."],
+    ["#about-contributors .about-repo[data-open-url='https://github.com/JiveTurkey80/pc-care/issues']", "Open the issue tracker on GitHub."],
+    ["#about-contributors .about-repo[data-open-url='https://github.com/JiveTurkey80/pc-care/commits/main']", "Open the commit history on GitHub."],
+    [".about-repo-link[data-open-url='https://github.com/JiveTurkey80/pc-care']", "Open the Git repository on GitHub."],
+    [".about-repo-link[data-open-url='https://github.com/JiveTurkey80/pc-care/tree/main'], #about-contributors .pill[data-open-url='https://github.com/JiveTurkey80/pc-care/tree/main']", "Open the main branch on GitHub."],
+    [".about-repo-link[data-open-url='https://github.com/JiveTurkey80/pc-care/commit/9b43ba2']", "Open the latest commit on GitHub."],
+    ["#about-contributors .sub-heading", "People listed on this Git repository."],
+    ["#about-clone-modes [data-about-clone='https']", "Show the HTTPS clone URL."],
+    ["#about-clone-modes [data-about-clone='ssh']", "Show the SSH clone URL."],
+    ["#btn-copy-clone", "Copy the clone URL."],
     ["#about-license-text", "The MIT license text for PC Care."],
-    ["#about-license .about-repo", "Open the LICENSE file on GitHub."],
+    ["#about-license .about-repo-link", "Open the LICENSE file on GitHub."],
+    ["#about-lib-tabs [data-about-lib='rust']", "Show the Rust crates compiled into this build."],
+    ["#about-lib-tabs [data-about-lib='frontend']", "Show frontend packages bundled with this window."],
     ["#watched-modal-title", "Add a running app, or type a name, to the watched list."],
     ["#btn-close-watched-modal", "Close this window without adding an app."],
     ["#watched-modal-backdrop", "Close this window."],
