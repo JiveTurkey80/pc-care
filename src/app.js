@@ -343,9 +343,9 @@ let aboutLibKind = "rust";
 
 async function aboutVersion() {
   try {
-    return (await window.__TAURI__.app.getVersion()) || "1.1.0";
+    return (await window.__TAURI__.app.getVersion()) || "1.2.0";
   } catch {
-    return "1.1.0";
+    return "1.2.0";
   }
 }
 
