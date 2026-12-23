@@ -131,6 +131,52 @@ struct RawTask {
     enabled: Option<bool>,
 }
 
+fn startup_family_key(unique_id: &str) -> Option<String> {
+    let id = unique_id.to_lowercase();
+    let (source, name) = id.split_once("::")?;
+    if source != "scheduled task" {
+        return None;
+    }
+    let task = name.trim_start_matches('\\');
+    if task.starts_with("onedrive startup task-") {
+        return Some("scheduled task::onedrive startup task".to_string());
+    }
+    None
+}
+
+fn baseline_knows_item(baseline: &[String], unique_id: &str) -> bool {
+    if baseline
+        .iter()
+        .any(|known| known.eq_ignore_ascii_case(unique_id))
+    {
+        return true;
+    }
+    let Some(family) = startup_family_key(unique_id) else {
+        return false;
+    };
+    baseline.iter().any(|known| {
+        known.eq_ignore_ascii_case(&family)
+            || startup_family_key(known).as_deref() == Some(family.as_str())
+    })
+}
+
+fn remember_startup_known(baseline: &mut Vec<String>, unique_id: &str) {
+    if !baseline
+        .iter()
+        .any(|known| known.eq_ignore_ascii_case(unique_id))
+    {
+        baseline.push(unique_id.to_string());
+    }
+    if let Some(family) = startup_family_key(unique_id) {
+        if !baseline
+            .iter()
+            .any(|known| known.eq_ignore_ascii_case(&family))
+        {
+            baseline.push(family);
+        }
+    }
+}
+
 fn scan_scheduled_tasks(out: &mut Vec<StartupItem>) {
     let script = r#"
 $tasks = Get-ScheduledTask -ErrorAction SilentlyContinue | Where-Object {
@@ -230,14 +276,13 @@ pub fn scan_startup_items() -> Vec<StartupItem> {
 
     let mut cfg = load_config();
     if cfg.startup_baseline.is_empty() && !items.is_empty() {
-        cfg.startup_baseline = items.iter().map(|i| i.unique_id.clone()).collect();
+        for item in &items {
+            remember_startup_known(&mut cfg.startup_baseline, &item.unique_id);
+        }
         let _ = save_config(&cfg);
     } else {
         for item in &mut items {
-            item.is_new = !cfg
-                .startup_baseline
-                .iter()
-                .any(|known| known.eq_ignore_ascii_case(&item.unique_id));
+            item.is_new = !baseline_knows_item(&cfg.startup_baseline, &item.unique_id);
         }
     }
 
@@ -254,21 +299,17 @@ pub fn scan_startup_items() -> Vec<StartupItem> {
 pub fn mark_all_startup_known() -> Result<(), String> {
     let items = scan_startup_items();
     let mut cfg = load_config();
-    cfg.startup_baseline = items.into_iter().map(|i| i.unique_id).collect();
+    cfg.startup_baseline.clear();
+    for item in items {
+        remember_startup_known(&mut cfg.startup_baseline, &item.unique_id);
+    }
     save_config(&cfg)
 }
 
 pub fn mark_startup_item_known(unique_id: String) -> Result<(), String> {
     let mut cfg = load_config();
-    if !cfg
-        .startup_baseline
-        .iter()
-        .any(|k| k.eq_ignore_ascii_case(&unique_id))
-    {
-        cfg.startup_baseline.push(unique_id);
-        save_config(&cfg)?;
-    }
-    Ok(())
+    remember_startup_known(&mut cfg.startup_baseline, &unique_id);
+    save_config(&cfg)
 }
 
 fn startup_folder_roots() -> Vec<PathBuf> {

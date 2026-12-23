@@ -26,6 +26,7 @@ pub struct AppConfig {
     pub watched_processes: Vec<String>,
     pub startup_baseline: Vec<String>,
     pub weekly_cleanup_categories: Vec<String>,
+    pub weekly_day: String,
     pub weekly_run_updates: bool,
     pub weekly_ac_only: bool,
     pub weekly_skip_fullscreen: bool,
@@ -36,6 +37,7 @@ pub struct AppConfig {
     pub monitored_tasks: Vec<String>,
     pub notifications_enabled: bool,
     pub background_check_hours: u32,
+    pub watchdog_interval_seconds: u32,
     pub close_to_tray: bool,
     pub restore_point_before_updates: bool,
     pub ignored_leftovers: Vec<String>,
@@ -59,6 +61,7 @@ impl Default for AppConfig {
                 "user_temp".to_string(),
                 "shader_cache".to_string(),
             ],
+            weekly_day: "Sunday".to_string(),
             weekly_run_updates: false,
             weekly_ac_only: false,
             weekly_skip_fullscreen: false,
@@ -72,6 +75,7 @@ impl Default for AppConfig {
             ],
             notifications_enabled: true,
             background_check_hours: 6,
+            watchdog_interval_seconds: 60,
             close_to_tray: true,
             restore_point_before_updates: false,
             ignored_leftovers: Vec::new(),
@@ -101,6 +105,11 @@ pub fn log_path() -> PathBuf {
 
 pub fn sanitize_config(cfg: &mut AppConfig) {
     cfg.background_check_hours = cfg.background_check_hours.clamp(1, 168);
+    if cfg.watchdog_interval_seconds == 0 {
+        cfg.watchdog_interval_seconds = 60;
+    }
+    cfg.watchdog_interval_seconds = cfg.watchdog_interval_seconds.clamp(15, 3600);
+    cfg.weekly_day = canonical_week_day(&cfg.weekly_day);
     cfg.weekly_cleanup_categories
         .retain(|id| ALLOWED_CLEANUP_IDS.contains(&id.as_str()));
     cfg.watched_processes = cfg
@@ -203,6 +212,41 @@ pub fn ps_quote(s: &str) -> String {
 
 pub fn norm_process_name(s: &str) -> String {
     s.trim().to_lowercase().trim_end_matches(".exe").to_string()
+}
+
+pub fn parse_week_day(raw: &str) -> Option<String> {
+    const DAYS: [(&str, u16); 7] = [
+        ("Sunday", 1),
+        ("Monday", 2),
+        ("Tuesday", 4),
+        ("Wednesday", 8),
+        ("Thursday", 16),
+        ("Friday", 32),
+        ("Saturday", 64),
+    ];
+    let value = raw.trim();
+    if value.is_empty() {
+        return None;
+    }
+    if let Ok(flag) = value.parse::<u16>() {
+        return DAYS
+            .iter()
+            .find(|(_, bit)| *bit == flag)
+            .map(|(name, _)| (*name).to_string());
+    }
+    for (name, _) in DAYS {
+        if value.eq_ignore_ascii_case(name) {
+            return Some(name.to_string());
+        }
+    }
+    let lower = value.to_ascii_lowercase();
+    DAYS.iter()
+        .find(|(name, _)| lower.contains(&name.to_ascii_lowercase()))
+        .map(|(name, _)| (*name).to_string())
+}
+
+pub fn canonical_week_day(raw: &str) -> String {
+    parse_week_day(raw).unwrap_or_else(|| "Sunday".to_string())
 }
 
 pub fn is_winget_id(id: &str) -> bool {

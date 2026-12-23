@@ -17,6 +17,7 @@ const AUTOSTART_TASK: &str = "PCCareAutostart";
 pub struct Settings {
     pub notifications_enabled: bool,
     pub background_check_hours: u32,
+    pub watchdog_interval_seconds: u32,
     pub close_to_tray: bool,
     pub restore_point_before_updates: bool,
     pub autostart: bool,
@@ -97,6 +98,7 @@ pub fn get_settings() -> Settings {
     Settings {
         notifications_enabled: c.notifications_enabled,
         background_check_hours: c.background_check_hours,
+        watchdog_interval_seconds: c.watchdog_interval_seconds,
         close_to_tray: c.close_to_tray,
         restore_point_before_updates: c.restore_point_before_updates,
         autostart: get_autostart(),
@@ -134,6 +136,11 @@ pub fn save_settings(s: Settings) -> Result<Settings, String> {
     let mut c = load_config();
     c.notifications_enabled = s.notifications_enabled;
     c.background_check_hours = s.background_check_hours.clamp(1, 168);
+    c.watchdog_interval_seconds = if s.watchdog_interval_seconds == 0 {
+        60
+    } else {
+        s.watchdog_interval_seconds.clamp(15, 3600)
+    };
     c.close_to_tray = s.close_to_tray;
     c.restore_point_before_updates = s.restore_point_before_updates;
     c.theme_mode = normalize_theme_mode(&s.theme_mode);

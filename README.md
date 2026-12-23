@@ -15,7 +15,7 @@ Grab the latest Windows installer (`PC Care Setup <ver>.exe`) or portable ZIP (`
 - **Security Status Card:** Displays Microsoft Defender (real-time protection & definition age), Windows Firewall profiles, and BitLocker encryption status on `C:`, with one-click buttons for **Windows Security** and **Run Quick Scan**.
 - **Run Maintenance Wizard:** Guided one-click maintenance dialog that previews restore point creation, cleanup categories with sizes, app updates, and a Defender quick scan before running them step by step.
 - **Recent Activity Timeline:** Unified, filterable activity feed on Overview and Schedule (`Maintenance`, `Cleanup`, `Updates`, `Security`, `Watchdog`, `System`).
-- **System Stats & Process Watchdog:** Live memory usage, uptime, OS build details, per-drive capacity bars (with one-click reconnect for mapped network drives), and auto-restart monitoring for watched background utilities (e.g., `Everything`, `FanControl`, `windhawk`, `RTSS`).
+- **System Stats & Process Watchdog:** Live memory usage, uptime, OS build details, per-drive capacity bars (with one-click reconnect for mapped network drives), and auto-restart monitoring for watched background utilities (e.g., `Everything`, `FanControl`, `windhawk`, `RTSS`). How often PC Care looks for those apps is set in Settings.
 
 ### App Updates (`winget`)
 - Scans installed software for available updates via Windows Package Manager (`winget`).
@@ -40,6 +40,7 @@ Grab the latest Windows installer (`PC Care Setup <ver>.exe`) or portable ZIP (`
 ### Settings, Theme & Tools
 - **Native Windows 11 Styling:** Follows system light/dark mode and accent colors (with custom accent & Material Symbols icons) and autosaves maintenance preferences.
 - **Integrations & Backup:** Diagnoses `Everything` and `Windhawk`, monitors custom Scheduled Tasks, creates manual System Restore Points, and exports/imports configuration JSON.
+- **About:** Check GitHub for a newer PC Care release from the About tab. If a newer release is there, PC Care downloads it, checks the SHA-256 hash, and installs it.
 
 ---
 

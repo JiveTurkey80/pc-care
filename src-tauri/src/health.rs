@@ -162,6 +162,7 @@ fn collect_drives() -> Vec<DriveInfo> {
 }
 
 pub fn get_system_health() -> SystemHealth {
+    crate::watchdog::remember_running();
     let mut sys = System::new_all();
     sys.refresh_all();
 

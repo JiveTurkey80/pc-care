@@ -469,7 +469,8 @@ h2 {
 .startup-table-head span,
 .disk-table-head span,
 .about-table-head span,
-.disk-sort {
+.disk-sort,
+.col-sort {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -2619,7 +2620,7 @@ select:focus {
 .disk-table-head,
 .disk-folder-row {
   display: grid;
-  grid-template-columns: 28px minmax(0, 1.4fr) 120px;
+  grid-template-columns: 28px minmax(0, 1.4fr) 120px 32px;
   align-items: center;
   gap: 12px;
   padding: 10px 16px;
@@ -2628,7 +2629,7 @@ select:focus {
 .disk-file-head,
 .disk-file-row {
   display: grid;
-  grid-template-columns: 28px minmax(0, 1.6fr) 110px 100px;
+  grid-template-columns: 28px minmax(0, 1.6fr) 110px 100px 32px;
   align-items: center;
   gap: 12px;
   padding: 10px 16px;
@@ -2637,10 +2638,14 @@ select:focus {
 .disk-leftover-head,
 .disk-leftover-row {
   display: grid;
-  grid-template-columns: 28px minmax(120px, 0.9fr) 110px minmax(0, 1.4fr) 88px 100px;
+  grid-template-columns: 28px minmax(120px, 0.9fr) 110px minmax(0, 1.4fr) 88px 100px 32px;
   align-items: center;
   gap: 12px;
   padding: 10px 16px;
+}
+
+.disk-table-row .icon-btn {
+  justify-self: end;
 }
 
 .disk-table-head {
@@ -2678,7 +2683,8 @@ select:focus {
   height: 18px;
 }
 
-.disk-sort {
+.disk-sort,
+.col-sort {
   background: none;
   border: 0;
   color: inherit;
@@ -2689,15 +2695,22 @@ select:focus {
   text-align: left;
 }
 
-.disk-sort .ui-icon {
+.disk-sort .ui-icon,
+.col-sort .ui-icon {
   width: 14px;
   height: 14px;
   font-size: 14px;
 }
 
 .disk-sort:hover,
-.disk-sort.active {
+.disk-sort.active,
+.col-sort:hover,
+.col-sort.active {
   color: var(--text);
+}
+
+.col-sort-end {
+  margin-left: auto;
 }
 
 .disk-table-head span {
@@ -2793,6 +2806,16 @@ select:focus {
 
 .about-hero .about-lead {
   margin-bottom: 0;
+}
+
+.about-release-status {
+  margin: 8px 0 0;
+  color: var(--text);
+  line-height: 1.45;
+}
+
+.about-release-status .btn {
+  margin-top: 8px;
 }
 
 .about-hero-actions {
@@ -3912,6 +3935,6 @@ button.pill {
 
   .disk-file-head,
   .disk-file-row {
-    grid-template-columns: 28px minmax(0, 1.4fr) 100px 90px;
+    grid-template-columns: 28px minmax(0, 1.4fr) 100px 90px 32px;
   }
 }
