@@ -14,12 +14,14 @@ use windows::Win32::Security::{
 };
 use windows::Win32::System::Threading::{
     CreateProcessWithTokenW, GetCurrentProcess, GetExitCodeProcess, OpenProcess, OpenProcessToken,
-    WaitForSingleObject, CREATE_NO_WINDOW, CREATE_PROCESS_LOGON_FLAGS, INFINITE,
+    TerminateProcess, WaitForSingleObject, CREATE_NO_WINDOW, CREATE_PROCESS_LOGON_FLAGS,
     PROCESS_INFORMATION, PROCESS_QUERY_INFORMATION, STARTUPINFOW,
 };
 use windows::Win32::UI::WindowsAndMessaging::{GetShellWindow, GetWindowThreadProcessId};
 
 static UNELEVATED_SEQ: AtomicU64 = AtomicU64::new(1);
+const UNELEVATED_TIMEOUT_MS: u32 = 10 * 60 * 1000;
+const WAIT_TIMEOUT_CODE: u32 = 0x0000_0102;
 
 fn needs_unelevated_retry(out: &str, err: &str) -> bool {
     let combined = format!("{}\n{}", out, err).to_ascii_lowercase();
@@ -134,7 +136,12 @@ fn run_winget_unelevated(args: &[&str]) -> Result<(bool, String, String), String
         let _ = CloseHandle(primary_token);
         create_res.map_err(|e| format!("Failed to start non-elevated winget process: {}", e))?;
 
-        let _ = WaitForSingleObject(pi.hProcess, INFINITE);
+        if WaitForSingleObject(pi.hProcess, UNELEVATED_TIMEOUT_MS).0 == WAIT_TIMEOUT_CODE {
+            let _ = TerminateProcess(pi.hProcess, 1);
+            let _ = CloseHandle(pi.hThread);
+            let _ = CloseHandle(pi.hProcess);
+            return Err("Non-elevated winget retry did not finish within 10 minutes and was stopped.".to_string());
+        }
         let mut code: u32 = 1;
         let _ = GetExitCodeProcess(pi.hProcess, &mut code);
         let _ = CloseHandle(pi.hThread);

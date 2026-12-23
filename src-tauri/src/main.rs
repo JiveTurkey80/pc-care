@@ -3,11 +3,13 @@
 mod cleaner;
 mod config;
 mod disk;
+mod duplicates;
 mod extras;
 mod github;
 mod health;
 mod icons;
 mod scheduler;
+mod security;
 mod startup;
 mod theme;
 mod tools;
@@ -538,6 +540,57 @@ async fn recycle_path(path: String) -> Result<(), String> {
         .map_err(|e| e.to_string())?
 }
 
+#[tauri::command]
+async fn recycle_paths(paths: Vec<String>) -> Result<disk::RecycleSummary, String> {
+    tauri::async_runtime::spawn_blocking(move || disk::recycle_paths(paths))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn scan_duplicates(root: String, min_mb: u64) -> Result<duplicates::DuplicateScan, String> {
+    tauri::async_runtime::spawn_blocking(move || duplicates::scan_duplicates(root, min_mb))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+fn stop_duplicate_scan() {
+    duplicates::stop_duplicate_scan();
+}
+
+#[tauri::command]
+fn log_activity(message: String) {
+    let text = message.trim();
+    if !text.is_empty() {
+        config::append_log(&text.chars().take(300).collect::<String>());
+    }
+}
+
+#[tauri::command]
+fn get_activity_logs() -> Vec<String> {
+    config::read_recent_logs(150)
+}
+
+// ---------------- Commands: security ----------------
+
+#[tauri::command]
+async fn get_security_status() -> Result<security::SecurityStatus, String> {
+    tauri::async_runtime::spawn_blocking(security::get_security_status)
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+fn start_quick_scan() -> Result<String, String> {
+    security::start_quick_scan()
+}
+
+#[tauri::command]
+fn open_windows_security() -> Result<(), String> {
+    security::open_windows_security()
+}
+
 // ---------------- Commands: tools ----------------
 
 #[tauri::command]
@@ -702,6 +755,14 @@ fn main() {
             ignore_leftover,
             reveal_path,
             recycle_path,
+            recycle_paths,
+            scan_duplicates,
+            stop_duplicate_scan,
+            log_activity,
+            get_activity_logs,
+            get_security_status,
+            start_quick_scan,
+            open_windows_security,
             get_settings,
             save_settings,
             create_restore_point,

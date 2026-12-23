@@ -39,6 +39,9 @@ const state = {
   updateHistory: [],
   lastUpdatesCheck: 0,
   diskHealth: [],
+  security: null,
+  securityLoadedAt: 0,
+  activityLogs: null,
 };
 
 const startupIconCache = {};
@@ -322,6 +325,7 @@ document.querySelectorAll(".nav-item").forEach((btn) => {
     if (tab === "cleaner" && state.cleanupCategories.length === 0) loadCleaner();
     if (tab === "startup" && state.startupItems.length === 0 && !startupLoading) loadStartup();
     if (tab === "schedule" && !state.schedule && !scheduleLoading) loadSchedule();
+    if (tab === "schedule") loadActivity();
     if (tab === "updates" && !state.lastUpdatesCheck && !updatesScanning) scanUpdates();
     if (tab === "disk") initDiskTab();
     if (tab === "tools" && !toolsLoaded) loadToolsTab();
@@ -484,13 +488,6 @@ async function loadHealth() {
       ? `Last cleanup: ${h.last_cleanup_at}`
       : "No cleanups run yet";
 
-    const rebootBanner = document.getElementById("reboot-banner");
-    if (h.pending_reboot) {
-      document.getElementById("reboot-reasons").textContent = h.reboot_reasons.join(" · ");
-      rebootBanner.classList.remove("hidden");
-    } else {
-      rebootBanner.classList.add("hidden");
-    }
 
     const adminPill = document.getElementById("admin-status");
     if (h.is_admin) {
@@ -509,6 +506,9 @@ async function loadHealth() {
     renderWatchedApps();
     updateOverviewHub();
     if (!state.schedule) loadSchedule();
+    loadSecurity();
+    renderSecurity();
+    loadActivity();
   } catch (err) {
     showToast(`Health check failed: ${err}`, "error");
     if (state.health) {
@@ -606,7 +606,349 @@ function updateOverviewHub() {
       scheduleText.textContent = "Weekly maintenance is off";
     }
   }
+
+  renderHealthScore();
 }
+
+// ================= HEALTH SCORE =================
+const HEALTH_SEVERITY_RANK = { critical: 0, warn: 1, info: 2 };
+
+function healthChecks() {
+  const checks = [];
+  const h = state.health;
+  if (!h) return checks;
+
+  const drives = (h.drives || []).filter((d) => !d.disconnected && d.total_bytes > 0);
+  const fullest = drives.reduce((worst, d) => (!worst || d.used_percent > worst.used_percent ? d : worst), null);
+  if (fullest && fullest.used_percent >= 85) {
+    const critical = fullest.used_percent >= 90;
+    checks.push({
+      severity: critical ? "critical" : "warn",
+      penalty: critical ? 20 : 10,
+      title: `${fullest.letter} is ${Math.round(fullest.used_percent)}% full`,
+      detail: `${formatBytes(fullest.free_bytes)} free of ${formatBytes(fullest.total_bytes)}.`,
+      action: { label: "Clean", tab: "cleaner" },
+    });
+  }
+
+  if (state.diskHealth?.length) {
+    const failing = state.diskHealth.filter((d) => d.health && d.health !== "Healthy");
+    if (failing.length) {
+      checks.push({
+        severity: "critical",
+        penalty: 25,
+        title: `${failing[0].name} reports ${failing[0].health}`,
+        detail: "Back up important files, then check the drive on the Disk tab.",
+        action: { label: "Open Disk", tab: "disk" },
+      });
+    }
+  }
+
+  if (h.pending_reboot) {
+    checks.push({
+      severity: "warn",
+      penalty: 10,
+      title: "Restart needed",
+      detail: (h.reboot_reasons || []).join(" · "),
+      action: { label: "Restart", attention: "restart" },
+    });
+  }
+
+  const pending = state.updates.length ? state.updates.filter((p) => !p.excluded).length : state.hubUpdates;
+  if (pending > 0) {
+    checks.push({
+      severity: "warn",
+      penalty: Math.min(12, 2 + pending),
+      title: `${pending} app update${pending === 1 ? "" : "s"} ready`,
+      detail: "Install them from App Updates.",
+      action: { label: "Updates", tab: "updates" },
+    });
+  } else if (!state.lastUpdatesCheck) {
+    checks.push({
+      severity: "info",
+      penalty: 0,
+      title: "App updates not checked yet",
+      detail: "Scan installed apps with Winget.",
+      action: { label: "Check", tab: "updates" },
+    });
+  }
+
+  const newStartup = state.startupItems.length
+    ? state.startupItems.filter((item) => item.is_new).length
+    : state.hubNewStartup;
+  if (newStartup > 0) {
+    checks.push({
+      severity: "warn",
+      penalty: Math.min(10, 5 * newStartup),
+      title: `${newStartup} new startup item${newStartup === 1 ? "" : "s"}`,
+      detail: "Review programs that start with Windows.",
+      action: { label: "Review", tab: "startup" },
+    });
+  }
+
+  if (h.ram_used_percent >= 90) {
+    checks.push({
+      severity: "warn",
+      penalty: 5,
+      title: `Memory is ${Math.round(h.ram_used_percent)}% used`,
+      detail: "Closing apps you are not using will free memory.",
+      action: null,
+    });
+  }
+
+  const stopped = (h.watched_apps || []).filter((w) => w.auto_restart && !w.running);
+  if (stopped.length) {
+    checks.push({
+      severity: "warn",
+      penalty: 5,
+      title: `${stopped.map((w) => w.name).join(", ")} not running`,
+      detail: "Auto-restart is on, so PC Care will try to start it again.",
+      action: null,
+    });
+  }
+
+  if (!h.last_cleanup_at) {
+    checks.push({
+      severity: "info",
+      penalty: 5,
+      title: "No cleanup run yet",
+      detail: "Clean temp files and caches to free space.",
+      action: { label: "Clean", tab: "cleaner" },
+    });
+  } else {
+    const lastClean = Date.parse(h.last_cleanup_at.replace(" ", "T"));
+    if (!Number.isNaN(lastClean) && Date.now() - lastClean > 30 * 86400000) {
+      checks.push({
+        severity: "info",
+        penalty: 5,
+        title: "No cleanup in over 30 days",
+        detail: `Last cleanup: ${h.last_cleanup_at}.`,
+        action: { label: "Clean", tab: "cleaner" },
+      });
+    }
+  }
+
+  const sec = state.security;
+  if (sec) {
+    const d = sec.defender;
+    if (d.available && !d.realtime_enabled) {
+      checks.push({
+        severity: "critical",
+        penalty: 25,
+        title: "Real-time protection is off",
+        detail: "Microsoft Defender is not scanning files as they open.",
+        action: { label: "Open Security", attention: "windows-security" },
+      });
+    }
+    const age = daysSince(d.signature_updated);
+    if (d.available && age !== null && age > 7) {
+      checks.push({
+        severity: "warn",
+        penalty: 10,
+        title: `Virus definitions are ${age} days old`,
+        detail: "Windows normally updates these automatically.",
+        action: { label: "Open Security", attention: "windows-security" },
+      });
+    }
+    const offProfiles = sec.firewall.filter((p) => !p.enabled);
+    if (offProfiles.length) {
+      checks.push({
+        severity: "warn",
+        penalty: 15,
+        title: `Firewall is off for ${offProfiles.map((p) => p.name).join(", ")}`,
+        detail: "Turn it on in Windows Security.",
+        action: { label: "Open Security", attention: "windows-security" },
+      });
+    }
+    const systemDrive = (sec.bitlocker || []).find((v) => v.mount.toUpperCase().startsWith("C:"));
+    if (sec.bitlocker_checked && systemDrive && !systemDrive.protected) {
+      checks.push({
+        severity: "info",
+        penalty: 5,
+        title: "C: is not encrypted",
+        detail: "BitLocker protects your files if the PC is lost or stolen.",
+        action: null,
+      });
+    }
+  }
+
+  if (state.schedule && !state.schedule.enabled) {
+    checks.push({
+      severity: "info",
+      penalty: 5,
+      title: "Weekly maintenance is off",
+      detail: "Turn it on to clean and update automatically.",
+      action: { label: "Schedule", tab: "schedule" },
+    });
+  }
+
+  return checks.sort(
+    (a, b) => HEALTH_SEVERITY_RANK[a.severity] - HEALTH_SEVERITY_RANK[b.severity] || b.penalty - a.penalty
+  );
+}
+
+function renderHealthScore() {
+  if (!state.health) return;
+  const checks = healthChecks();
+  const score = Math.max(0, 100 - checks.reduce((sum, c) => sum + c.penalty, 0));
+  const tone = score >= 85 ? "success" : score >= 60 ? "warn" : "danger";
+  const label = score >= 85 ? "Healthy" : score >= 60 ? "Needs attention" : "At risk";
+
+  const ring = document.getElementById("health-ring");
+  ring.style.setProperty("--score", score);
+  ring.style.setProperty("--tone", `var(--${tone})`);
+  document.getElementById("health-score").textContent = score;
+  document.getElementById("health-label").textContent = label;
+  document.getElementById("health-subtitle").textContent = checks.length
+    ? `${checks.length} item${checks.length === 1 ? "" : "s"} to review, ordered by importance.`
+    : "Drive space, updates, startup items, and restarts look good.";
+
+  const list = document.getElementById("attention-list");
+  if (!checks.length) {
+    list.innerHTML = `<li class="attention-clear">${uiIcon("check")}<span>Nothing needs attention right now.</span></li>`;
+    return;
+  }
+  list.innerHTML = checks
+    .map((c) => {
+      const target = c.action?.tab
+        ? `data-open-tab="${c.action.tab}"`
+        : `data-attention="${c.action?.attention || ""}"`;
+      const action = c.action ? `<button class="btn btn-secondary btn-sm" ${target}>${escapeHtml(c.action.label)}</button>` : "";
+      return `
+        <li class="attention-item ${c.severity}">
+          ${uiIcon(c.severity === "info" ? "info" : "warning")}
+          <div class="attention-copy"><strong>${escapeHtml(c.title)}</strong><span>${escapeHtml(c.detail)}</span></div>
+          ${action}
+        </li>`;
+    })
+    .join("");
+}
+
+// ================= SECURITY =================
+const SECURITY_CACHE_MS = 10 * 60 * 1000;
+let securityLoading = false;
+
+function daysSince(stamp) {
+  if (!stamp) return null;
+  const t = Date.parse(stamp.replace(" ", "T"));
+  return Number.isNaN(t) ? null : Math.floor((Date.now() - t) / 86400000);
+}
+
+async function loadSecurity(force = false) {
+  if (securityLoading) return;
+  if (!force && state.security && Date.now() - state.securityLoadedAt < SECURITY_CACHE_MS) return;
+  securityLoading = true;
+  const recheck = document.getElementById("btn-security-recheck");
+  if (recheck) recheck.disabled = true;
+  try {
+    state.security = await invoke("get_security_status");
+    state.securityLoadedAt = Date.now();
+    renderSecurity();
+    updateOverviewHub();
+  } catch (err) {
+    if (!state.security) {
+      document.getElementById("security-grid").innerHTML =
+        `<div class="empty-state">Could not read security status: ${escapeHtml(err)}</div>`;
+    } else {
+      showToast(`Security check failed: ${err}`, "error");
+    }
+  } finally {
+    securityLoading = false;
+    if (recheck) recheck.disabled = false;
+  }
+}
+
+function securityItemsFor(sec) {
+  const d = sec.defender;
+  const defenderAge = daysSince(d.signature_updated);
+  let defender;
+  if (!d.available) {
+    defender = { icon: "shield", title: "Microsoft Defender", pill: ["Not active", "pill-muted"], detail: "Another antivirus may be handling protection." };
+  } else if (!d.realtime_enabled) {
+    defender = { icon: "shield", title: "Microsoft Defender", pill: ["Off", "pill-red"], detail: "Real-time protection is off." };
+  } else if (defenderAge !== null && defenderAge > 7) {
+    defender = { icon: "shield", title: "Microsoft Defender", pill: ["Update due", "pill-warn"], detail: `Definitions were updated ${defenderAge} days ago.` };
+  } else {
+    defender = {
+      icon: "shield",
+      title: "Microsoft Defender",
+      pill: ["On", "pill-green"],
+      detail: d.signature_updated ? `Definitions updated ${d.signature_updated}.` : "Real-time protection is on.",
+    };
+  }
+
+  const offProfiles = sec.firewall.filter((p) => !p.enabled);
+  let firewall;
+  if (!sec.firewall.length) {
+    firewall = { icon: "lan", title: "Firewall", pill: ["Unknown", "pill-muted"], detail: "Firewall status could not be read." };
+  } else if (offProfiles.length) {
+    firewall = { icon: "lan", title: "Firewall", pill: ["Off", "pill-red"], detail: `Off for ${offProfiles.map((p) => p.name).join(", ")}.` };
+  } else {
+    firewall = { icon: "lan", title: "Firewall", pill: ["On", "pill-green"], detail: "All network profiles are protected." };
+  }
+
+  const systemDrive = (sec.bitlocker || []).find((v) => v.mount.toUpperCase().startsWith("C:"));
+  let bitlocker;
+  if (!sec.bitlocker_available) {
+    bitlocker = { icon: "lock", title: "BitLocker", pill: ["Unavailable", "pill-muted"], detail: "Not included in this Windows edition." };
+  } else if (!sec.bitlocker_checked) {
+    bitlocker = { icon: "lock", title: "BitLocker", pill: ["Needs Admin", "pill-muted"], detail: "Run PC Care as Administrator to check encryption." };
+  } else if (!systemDrive) {
+    bitlocker = { icon: "lock", title: "BitLocker", pill: ["Unknown", "pill-muted"], detail: "The system drive was not found." };
+  } else if (systemDrive.protected) {
+    const pct = systemDrive.percent < 100 ? ` (${Math.round(systemDrive.percent)}%)` : "";
+    bitlocker = { icon: "lock", title: "BitLocker", pill: ["On", "pill-green"], detail: `C: is encrypted${pct}.` };
+  } else {
+    bitlocker = { icon: "lock", title: "BitLocker", pill: ["Off", "pill-warn"], detail: "C: is not encrypted." };
+  }
+
+  return [defender, firewall, bitlocker];
+}
+
+function renderSecurity() {
+  const sec = state.security;
+  if (!sec) return;
+  document.getElementById("security-grid").innerHTML = securityItemsFor(sec)
+    .map(
+      (i) => `
+        <div class="security-item">
+          <div class="security-item-top">
+            <h3>${uiIcon(i.icon)}${escapeHtml(i.title)}</h3>
+            <span class="pill ${i.pill[1]}">${escapeHtml(i.pill[0])}</span>
+          </div>
+          <p>${escapeHtml(i.detail)}</p>
+        </div>`
+    )
+    .join("");
+  document.getElementById("security-updated").textContent = `Checked ${sec.checked_at}`;
+
+  const scanBtn = document.getElementById("btn-defender-scan");
+  const isAdmin = Boolean(state.health?.is_admin);
+  scanBtn.disabled = !isAdmin || !sec.defender.available;
+  scanBtn.title = !isAdmin
+    ? "Run PC Care as Administrator to start a Defender scan."
+    : !sec.defender.available
+      ? "Microsoft Defender is not active."
+      : "Start a quick Defender scan in the background.";
+}
+
+document.getElementById("btn-security-recheck").addEventListener("click", () => loadSecurity(true));
+
+document.getElementById("btn-security-open").addEventListener("click", async () => {
+  try {
+    await invoke("open_windows_security");
+  } catch (err) {
+    showToast(String(err), "error");
+  }
+});
+
+document.getElementById("btn-defender-scan").addEventListener("click", async () => {
+  try {
+    showToast(await invoke("start_quick_scan"), "success");
+  } catch (err) {
+    showToast(`Could not start scan: ${err}`, "error");
+  }
+});
 
 function watchedKey(name) {
   return String(name || "")
@@ -809,9 +1151,7 @@ async function fillWatchedIcons() {
 
 document.getElementById("btn-refresh-health").addEventListener("click", loadHealth);
 
-document.getElementById("btn-restart-now").addEventListener("click", async (e) => {
-  e.preventDefault();
-  e.stopPropagation();
+async function restartPc() {
   const confirmed = await askConfirm("Save any open work first. The PC will restart only after you confirm.", {
     title: "Restart this PC?",
     confirmLabel: "Restart Now",
@@ -823,7 +1163,7 @@ document.getElementById("btn-restart-now").addEventListener("click", async (e) =
   } catch (err) {
     showToast(`Restart failed: ${err}`, "error");
   }
-});
+}
 
 document.getElementById("btn-add-watched-card").addEventListener("click", () => {
   openWatchedModal();
@@ -1073,6 +1413,7 @@ function updateUpdatesChrome() {
 }
 
 function renderUpdates() {
+  updateOverviewHub();
   const container = document.getElementById("updates-container");
   closeStartupMenus();
   updateUpdatesChrome();
@@ -1405,6 +1746,20 @@ const CLEANER_CATALOG = [
     description: "npm, pip, and Cargo registry download caches",
     default_selected: false,
   },
+  {
+    id: "delivery_optimization",
+    name: "Delivery Optimization Cache",
+    description: "Windows Update peer-download cache. Rebuilt as needed.",
+    default_selected: false,
+    pill: { text: "Admin", tone: "pill-muted" },
+  },
+  {
+    id: "windows_old",
+    name: "Previous Windows Install",
+    description: "Windows.old from the last upgrade. You cannot roll back afterward.",
+    default_selected: false,
+    pill: { text: "Admin · no rollback", tone: "pill-warn" },
+  },
 ];
 
 const CLEANER_COLORS = {
@@ -1414,6 +1769,8 @@ const CLEANER_COLORS = {
   windows_temp: "var(--clean-windows-temp)",
   windows_update: "var(--clean-windows-update)",
   dev_caches: "var(--clean-dev)",
+  delivery_optimization: "var(--clean-windows-update)",
+  windows_old: "var(--clean-windows-temp)",
 };
 
 function cleanerCatalogItem(id) {
@@ -1432,6 +1789,8 @@ function cleanerIconHtml(id) {
     windows_temp: "monitor",
     windows_update: "windows",
     dev_caches: "code",
+    delivery_optimization: "cloud_download",
+    windows_old: "history",
   };
   return `<span class="clean-icon">${uiIcon(icons[id] || "monitor")}</span>`;
 }
@@ -1739,7 +2098,10 @@ document.getElementById("btn-run-cleaner").addEventListener("click", async () =>
   const btn = document.getElementById("btn-run-cleaner");
   const ids = Array.from(state.selectedCleanupIds);
   if (!ids.length) return;
-  if (!(await askConfirm("This permanently deletes the selected temp files and caches. They will not go to the Recycle Bin.", {
+  const rollbackWarning = ids.includes("windows_old")
+    ? " Removing Windows.old means you cannot roll back to the previous Windows version."
+    : "";
+  if (!(await askConfirm(`This permanently deletes the selected temp files and caches. They will not go to the Recycle Bin.${rollbackWarning}`, {
     title: "Clean selected items?",
     confirmLabel: "Clean",
     tone: "danger",
@@ -1755,6 +2117,7 @@ document.getElementById("btn-run-cleaner").addEventListener("click", async () =>
       `Freed ${formatBytes(res.bytes_freed)} (${res.files_deleted} files removed, ${res.files_skipped} locked/skipped)`,
       "success"
     );
+    res.notes?.forEach((note) => showToast(note, "error"));
     await loadCleaner();
     loadHealth();
   } catch (err) {
@@ -1763,6 +2126,471 @@ document.getElementById("btn-run-cleaner").addEventListener("click", async () =>
     updateCleanerSummary();
   }
 });
+
+// ================= ACTIVITY TIMELINE =================
+const LOG_KINDS = {
+  maintenance: { label: "Maintenance", pill: "pill-blue" },
+  cleanup: { label: "Cleanup", pill: "pill-muted" },
+  updates: { label: "Updates", pill: "pill-green" },
+  security: { label: "Security", pill: "pill-warn" },
+  watchdog: { label: "Watchdog", pill: "pill-warn" },
+  system: { label: "System", pill: "pill-muted" },
+};
+
+function logKindFor(message) {
+  const lower = message.toLowerCase();
+  if (lower.startsWith("watchdog:")) return "watchdog";
+  if (
+    lower.startsWith("=== ") ||
+    lower.startsWith("scheduled maintenance") ||
+    lower.startsWith("weekly scheduled") ||
+    lower.startsWith("run maintenance")
+  ) {
+    return "maintenance";
+  }
+  if (lower.startsWith("winget")) return "updates";
+  if (lower.includes("defender") || lower.includes("firewall") || lower.includes("bitlocker")) return "security";
+  if (
+    lower.startsWith("cleanup") ||
+    lower.startsWith("sent to recycle bin") ||
+    lower.startsWith("duplicate scan")
+  ) {
+    return "cleanup";
+  }
+  return "system";
+}
+
+function renderLogRow(entry) {
+  const meta = LOG_KINDS[entry.kind] || LOG_KINDS.system;
+  const when = formatLogWhen(entry.stamp);
+  return `<div class="maint-log-row">
+        <span class="pill ${meta.pill}" title="${escapeHtml(meta.label)} activity.">${meta.label}</span>
+        <span class="maint-log-text" title="${escapeHtml(entry.message)}">${escapeHtml(entry.message)}</span>
+        <span class="maint-log-time" title="${escapeHtml(when)}">${escapeHtml(when)}</span>
+      </div>`;
+}
+
+async function loadActivity() {
+  try {
+    state.activityLogs = await invoke("get_activity_logs");
+  } catch (err) {
+    state.activityLogs = state.activityLogs || [];
+  }
+  renderRecentActivity();
+  renderScheduleLog();
+}
+
+function renderRecentActivity() {
+  const box = document.getElementById("recent-activity");
+  if (!box) return;
+  if (!state.activityLogs) {
+    box.innerHTML = `<div class="maint-log-empty">${spinnerHtml()}</div>`;
+    return;
+  }
+  const entries = [...state.activityLogs].reverse().slice(0, 6).map(parseLogLine);
+  box.innerHTML = entries.length
+    ? entries.map(renderLogRow).join("")
+    : `<div class="maint-log-empty">No activity yet. Cleanups, updates, and scans will show up here.</div>`;
+}
+
+// ================= DUPLICATE FILES =================
+const dupState = { groups: [], selected: new Set(), scanning: false, minMb: 10 };
+
+function dupSelectedBytes() {
+  let bytes = 0;
+  for (const group of dupState.groups) {
+    for (const file of group.files) {
+      if (dupState.selected.has(file.path)) bytes += file.size;
+    }
+  }
+  return bytes;
+}
+
+function dupTotalWasted() {
+  return dupState.groups.reduce((sum, group) => sum + group.wasted, 0);
+}
+
+function updateDupActions() {
+  const count = dupState.selected.size;
+  document.getElementById("dup-selected-count").textContent = `${count} selected, ${formatBytes(dupSelectedBytes())}`;
+  document.getElementById("btn-dup-recycle").disabled = count === 0;
+  document.getElementById("btn-dup-clear").disabled = count === 0;
+  document.getElementById("btn-dup-extras").disabled = dupState.groups.length === 0;
+}
+
+function renderDuplicates() {
+  document.getElementById("dup-groups").innerHTML = dupState.groups
+    .map(
+      (group) => `
+        <div class="dup-group">
+          <div class="dup-group-head">
+            <strong>${formatBytes(group.size)} × ${group.files.length} copies</strong>
+            <span class="muted">${formatBytes(group.wasted)} reclaimable</span>
+          </div>
+          ${group.files
+            .map(
+              (file, index) => `
+            <label class="dup-file">
+              <input type="checkbox" data-dup-path="${escapeHtml(file.path)}" ${dupState.selected.has(file.path) ? "checked" : ""} />
+              <span class="dup-path" title="${escapeHtml(file.path)}">${escapeHtml(file.path)}</span>
+              <span class="muted dup-date">${escapeHtml(file.modified)}</span>
+              ${index === 0 ? `<span class="pill pill-green" title="The oldest copy. It is kept when every copy in a group is selected.">Oldest</span>` : ""}
+            </label>`
+            )
+            .join("")}
+        </div>`
+    )
+    .join("");
+  updateDupActions();
+}
+
+function setDupScanUi(running) {
+  const scanBtn = document.getElementById("btn-dup-scan");
+  scanBtn.disabled = running;
+  scanBtn.innerHTML = running ? spinnerHtml() : `${uiIcon("search")} Scan`;
+  document.getElementById("btn-dup-stop").classList.toggle("hidden", !running);
+}
+
+async function scanDuplicates() {
+  if (dupState.scanning) return;
+  const root = document.getElementById("dup-root").value;
+  if (!root) {
+    showToast("Choose a drive first.", "error");
+    return;
+  }
+  dupState.scanning = true;
+  setDupScanUi(true);
+  document.getElementById("dup-summary").textContent =
+    "Scanning... large drives can take several minutes. Stop cancels the scan.";
+  document.getElementById("dup-groups").innerHTML = "";
+  try {
+    const scan = await invoke("scan_duplicates", { root, minMb: dupState.minMb });
+    dupState.groups = scan.groups;
+    dupState.selected = new Set();
+    document.getElementById("dup-summary").textContent = scan.groups.length
+      ? `${scan.groups.length} group(s) · ${formatBytes(scan.wasted_bytes)} reclaimable · ${scan.files_checked.toLocaleString()} files over ${dupState.minMb} MB checked`
+      : `No duplicates found among ${scan.files_checked.toLocaleString()} files over ${dupState.minMb} MB.`;
+    renderDuplicates();
+    loadActivity();
+  } catch (err) {
+    dupState.groups = [];
+    dupState.selected = new Set();
+    document.getElementById("dup-summary").textContent = isScanStopped(err) ? "Scan stopped." : `Scan failed: ${err}`;
+    renderDuplicates();
+  } finally {
+    dupState.scanning = false;
+    setDupScanUi(false);
+  }
+}
+
+async function recycleDuplicates() {
+  const toRemove = [];
+  for (const group of dupState.groups) {
+    const allSelected = group.files.every((file) => dupState.selected.has(file.path));
+    group.files.forEach((file, index) => {
+      if (!dupState.selected.has(file.path)) return;
+      if (allSelected && index === 0) return;
+      toRemove.push(file);
+    });
+  }
+  if (!toRemove.length) return;
+
+  const bytes = toRemove.reduce((sum, file) => sum + file.size, 0);
+  if (
+    !(await askConfirm(
+      `Send ${toRemove.length} file(s) (${formatBytes(bytes)}) to the Recycle Bin? The oldest copy in each group is always kept.`,
+      { title: "Recycle duplicates?", confirmLabel: "Recycle", tone: "danger", icon: "recycling" }
+    ))
+  ) {
+    return;
+  }
+
+  const btn = document.getElementById("btn-dup-recycle");
+  btn.disabled = true;
+  try {
+    const res = await invoke("recycle_paths", { paths: toRemove.map((file) => file.path) });
+    const failed = new Set(res.failed.map((line) => line.split(": ")[0]));
+    const moved = new Set(toRemove.map((file) => file.path).filter((path) => !failed.has(path)));
+    dupState.groups = dupState.groups
+      .map((group) => {
+        const files = group.files.filter((file) => !moved.has(file.path));
+        return { ...group, files, wasted: group.size * Math.max(0, files.length - 1) };
+      })
+      .filter((group) => group.files.length > 1);
+    moved.forEach((path) => dupState.selected.delete(path));
+    document.getElementById("dup-summary").textContent = dupState.groups.length
+      ? `${dupState.groups.length} group(s) left · ${formatBytes(dupTotalWasted())} reclaimable`
+      : "All duplicate groups are resolved.";
+    renderDuplicates();
+    showToast(`Sent ${res.moved} file(s) to the Recycle Bin`, "success");
+    if (res.failed.length) {
+      showToast(`${res.failed.length} file(s) could not be moved, possibly because they are in use.`, "error");
+    }
+    loadActivity();
+    loadHealth();
+  } catch (err) {
+    showToast(`Recycle failed: ${err}`, "error");
+  } finally {
+    updateDupActions();
+  }
+}
+
+document.getElementById("dup-min-pills").addEventListener("click", (e) => {
+  const btn = e.target.closest(".disk-threshold-btn");
+  if (!btn) return;
+  document.querySelectorAll("#dup-min-pills .disk-threshold-btn").forEach((el) => el.classList.toggle("active", el === btn));
+  dupState.minMb = Number(btn.dataset.min) || 10;
+});
+
+document.getElementById("btn-dup-scan").addEventListener("click", scanDuplicates);
+document.getElementById("btn-dup-stop").addEventListener("click", () => invoke("stop_duplicate_scan"));
+document.getElementById("btn-dup-clear").addEventListener("click", () => {
+  dupState.selected.clear();
+  renderDuplicates();
+});
+document.getElementById("btn-dup-extras").addEventListener("click", () => {
+  dupState.selected = new Set();
+  dupState.groups.forEach((group) => group.files.slice(1).forEach((file) => dupState.selected.add(file.path)));
+  renderDuplicates();
+});
+document.getElementById("btn-dup-recycle").addEventListener("click", recycleDuplicates);
+document.getElementById("dup-groups").addEventListener("change", (e) => {
+  const box = e.target.closest("input[data-dup-path]");
+  if (!box) return;
+  if (box.checked) dupState.selected.add(box.dataset.dupPath);
+  else dupState.selected.delete(box.dataset.dupPath);
+  updateDupActions();
+});
+
+// ================= MAINTENANCE WIZARD =================
+const wizard = { running: false, done: false, cleanup: [] };
+
+function wizardIsAdmin() {
+  return Boolean(state.health?.is_admin);
+}
+
+function wizardCleanupSelectedBytes() {
+  return [...document.querySelectorAll("[data-wiz-cat]:checked")].reduce((sum, box) => {
+    const cat = wizard.cleanup.find((c) => c.id === box.dataset.wizCat);
+    return sum + Number(cat?.bytes || 0);
+  }, 0);
+}
+
+function updateWizardEstimate() {
+  const updates = document.getElementById("wiz-updates").checked
+    ? `${availableUpdates().length} app update(s)`
+    : "no app updates";
+  document.getElementById("wiz-estimate").textContent =
+    `Frees about ${formatBytes(wizardCleanupSelectedBytes())} · ${updates}`;
+}
+
+function renderWizardCleanup() {
+  const list = document.getElementById("wiz-cleanup");
+  if (!wizard.cleanup.length) {
+    list.innerHTML = `<div class="loading-inline">${spinnerHtml()}<span class="muted">Measuring cleanup categories...</span></div>`;
+    return;
+  }
+  const admin = wizardIsAdmin();
+  list.innerHTML = wizard.cleanup
+    .map((cat) => {
+      const needsAdmin = cat.id === "delivery_optimization" || cat.id === "windows_temp";
+      const disabled = needsAdmin && !admin ? "disabled" : "";
+      const checked = cat.default_selected && !disabled ? "checked" : "";
+      const note = needsAdmin && !admin ? " (needs Administrator)" : "";
+      return `<label class="check-item">
+        <input type="checkbox" data-wiz-cat="${escapeHtml(cat.id)}" ${checked} ${disabled} />
+        <span>${escapeHtml(cat.name)}${note}</span>
+        <span class="muted">${formatBytes(cat.bytes)}</span>
+      </label>`;
+    })
+    .join("");
+  updateWizardEstimate();
+}
+
+async function openWizard() {
+  if (wizard.running) return;
+  wizard.done = false;
+  const admin = wizardIsAdmin();
+  document.getElementById("wizard-plan").classList.remove("hidden");
+  document.getElementById("wizard-progress").classList.add("hidden");
+  document.getElementById("wizard-progress").innerHTML = "";
+  document.getElementById("btn-wizard-start").disabled = false;
+  document.getElementById("btn-wizard-start").textContent = "Start";
+  document.getElementById("btn-wizard-cancel").disabled = false;
+
+  const restore = document.getElementById("wiz-restore");
+  restore.checked = admin;
+  restore.disabled = !admin;
+  restore.parentElement.title = admin
+    ? "Create a Windows restore point before changes are made."
+    : "Run PC Care as Administrator to create a restore point.";
+
+  const scan = document.getElementById("wiz-scan");
+  scan.checked = admin && Boolean(state.security?.defender?.available);
+  scan.disabled = !admin;
+
+  const updates = document.getElementById("wiz-updates");
+  updates.checked = true;
+  document.getElementById("wiz-updates-label").textContent = state.lastUpdatesCheck
+    ? `Install ${availableUpdates().length} app update(s)`
+    : "Check for app updates and install them";
+
+  wizard.cleanup = [];
+  renderWizardCleanup();
+  document.getElementById("maint-wizard-modal").classList.remove("hidden");
+
+  try {
+    const cats = await invoke("scan_cleanup");
+    wizard.cleanup = cats.filter((cat) => cat.id !== "windows_old");
+  } catch (err) {
+    wizard.cleanup = [];
+    showToast(`Could not measure cleanup: ${err}`, "error");
+  }
+  renderWizardCleanup();
+}
+
+function closeWizard() {
+  if (wizard.running) return;
+  document.getElementById("maint-wizard-modal").classList.add("hidden");
+}
+
+function wizardStepHtml(step) {
+  const icon = {
+    pending: uiIcon("more_horiz"),
+    running: spinnerHtml(),
+    done: uiIcon("check"),
+    failed: uiIcon("warning"),
+    skipped: uiIcon("block"),
+  }[step.status];
+  return `<div class="wizard-step ${step.status}">
+    <span class="wizard-step-icon">${icon}</span>
+    <div class="wizard-step-copy"><strong>${escapeHtml(step.label)}</strong><span class="muted">${escapeHtml(step.detail || "")}</span></div>
+  </div>`;
+}
+
+async function runWizard() {
+  if (wizard.done) {
+    closeWizard();
+    return;
+  }
+  if (wizard.running) return;
+  wizard.running = true;
+
+  const restoreWanted = document.getElementById("wiz-restore").checked && !document.getElementById("wiz-restore").disabled;
+  const cleanupIds = [...document.querySelectorAll("[data-wiz-cat]:checked")].map((box) => box.dataset.wizCat);
+  const updatesWanted = document.getElementById("wiz-updates").checked;
+  const scanWanted = document.getElementById("wiz-scan").checked && !document.getElementById("wiz-scan").disabled;
+
+  const steps = {
+    restore: { label: "Restore point", status: restoreWanted ? "pending" : "skipped", detail: restoreWanted ? "" : "Not selected" },
+    cleanup: { label: "Cleanup", status: cleanupIds.length ? "pending" : "skipped", detail: cleanupIds.length ? "" : "No categories selected" },
+    updates: { label: "App updates", status: updatesWanted ? "pending" : "skipped", detail: updatesWanted ? "" : "Not selected" },
+    scan: { label: "Defender quick scan", status: scanWanted ? "pending" : "skipped", detail: scanWanted ? "" : "Not selected" },
+  };
+  const order = ["restore", "cleanup", "updates", "scan"];
+  const render = () => {
+    const box = document.getElementById("wizard-progress");
+    box.classList.remove("hidden");
+    box.innerHTML = order.map((key) => wizardStepHtml(steps[key])).join("");
+  };
+  const setStep = (key, status, detail = "") => {
+    steps[key].status = status;
+    steps[key].detail = detail;
+    render();
+  };
+
+  document.getElementById("wizard-plan").classList.add("hidden");
+  document.getElementById("btn-wizard-start").disabled = true;
+  document.getElementById("btn-wizard-cancel").disabled = true;
+  render();
+
+  let freed = 0;
+  let installed = 0;
+  let updateFailures = 0;
+  let restoreOk = null;
+  try {
+    if (restoreWanted) {
+      setStep("restore", "running", "Creating restore point...");
+      try {
+        const msg = await invoke("create_restore_point");
+        restoreOk = true;
+        setStep("restore", "done", msg);
+      } catch (err) {
+        restoreOk = false;
+        setStep("restore", "failed", String(err));
+      }
+    }
+
+    if (cleanupIds.length) {
+      setStep("cleanup", "running", "Cleaning selected categories...");
+      try {
+        const res = await invoke("run_cleanup", { categoryIds: cleanupIds });
+        freed = res.bytes_freed;
+        const notes = res.notes?.length ? ` ${res.notes.join(" ")}` : "";
+        setStep("cleanup", "done", `Freed ${formatBytes(freed)}.${notes}`);
+      } catch (err) {
+        setStep("cleanup", "failed", String(err));
+      }
+    }
+
+    if (updatesWanted) {
+      setStep("updates", "running", "Checking for updates...");
+      try {
+        if (!state.lastUpdatesCheck) await scanUpdates();
+        const ids = availableUpdates().map((u) => u.id);
+        if (ids.length) {
+          setStep("updates", "running", `Installing ${ids.length} update(s)...`);
+          const summary = await invoke("run_updates", { ids, force: false });
+          installed = summary.succeeded.length;
+          updateFailures = summary.failed.length;
+          renderUpdateErrors(summary.failed);
+          await scanUpdates();
+          setStep(
+            "updates",
+            updateFailures ? "failed" : "done",
+            `${installed} installed${updateFailures ? `, ${updateFailures} failed` : ""}.`
+          );
+        } else {
+          setStep("updates", "done", "Everything is already up to date.");
+        }
+      } catch (err) {
+        setStep("updates", "failed", String(err));
+      }
+    }
+
+    if (scanWanted) {
+      setStep("scan", "running", "Starting scan...");
+      try {
+        setStep("scan", "done", await invoke("start_quick_scan"));
+      } catch (err) {
+        setStep("scan", "failed", String(err));
+      }
+    }
+
+    const parts = [`freed ${formatBytes(freed)}`, `${installed} update(s) installed`];
+    if (updateFailures) parts.push(`${updateFailures} update(s) failed`);
+    if (restoreOk !== null) parts.push(`restore point ${restoreOk ? "created" : "failed"}`);
+    if (scanWanted) parts.push("quick scan started");
+    await invoke("log_activity", { message: `Run Maintenance: ${parts.join(", ")}.` });
+  } finally {
+    wizard.running = false;
+    wizard.done = true;
+    const start = document.getElementById("btn-wizard-start");
+    start.disabled = false;
+    start.textContent = "Done";
+    document.getElementById("btn-wizard-cancel").disabled = true;
+    document.getElementById("wiz-estimate").textContent = "Maintenance finished. The activity log has the details.";
+    loadHealth();
+    loadActivity();
+  }
+}
+
+document.getElementById("btn-run-maintenance").addEventListener("click", openWizard);
+document.getElementById("btn-close-wizard").addEventListener("click", closeWizard);
+document.getElementById("maint-wizard-backdrop").addEventListener("click", closeWizard);
+document.getElementById("btn-wizard-cancel").addEventListener("click", closeWizard);
+document.getElementById("btn-wizard-start").addEventListener("click", runWizard);
+document.getElementById("maint-wizard-modal").addEventListener("change", updateWizardEstimate);
 
 // ================= STARTUP WATCHDOG =================
 function updateStartupBadge() {
@@ -2281,28 +3109,20 @@ function parseLogLine(line) {
   const match = String(line || "").match(/^\[(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})\]\s*(.*)$/);
   const stamp = match ? match[1] : "";
   const message = match ? match[2] : String(line || "");
-  const lower = message.toLowerCase();
-  let kind = "maintenance";
-  if (lower.startsWith("background check:")) kind = "check";
-  else if (lower.startsWith("watchdog:") || lower.includes("startup item")) kind = "watchdog";
-  return { stamp, message, kind, raw: line };
+  return { stamp, message, kind: logKindFor(message), raw: line };
 }
 
 function visibleScheduleLogs() {
-  const logs = Array.isArray(state.schedule?.logs) ? [...state.schedule.logs].reverse() : [];
+  const logs = Array.isArray(state.activityLogs) ? [...state.activityLogs].reverse() : [];
   return logs
     .map(parseLogLine)
-    .filter((entry) => {
-      if (state.scheduleLogFilter === "maintenance") return entry.kind === "maintenance";
-      if (state.scheduleLogFilter === "watchdog") return entry.kind === "watchdog";
-      return true;
-    });
+    .filter((entry) => state.scheduleLogFilter === "all" || entry.kind === state.scheduleLogFilter);
 }
 
 function renderScheduleLog() {
   const list = document.getElementById("maintenance-log");
   if (!list) return;
-  if (!state.schedule) {
+  if (!state.activityLogs) {
     list.innerHTML = `<div class="loading-panel">${spinnerHtml()}<div class="maint-log-row phantom-row">${phantomHtml("72px")}${phantomHtml("72%")}${phantomHtml("88px")}</div><div class="maint-log-row phantom-row">${phantomHtml("72px")}${phantomHtml("64%")}${phantomHtml("88px")}</div><div class="maint-log-row phantom-row">${phantomHtml("72px")}${phantomHtml("70%")}${phantomHtml("88px")}</div></div>`;
     return;
   }
@@ -2314,21 +3134,12 @@ function renderScheduleLog() {
     list.innerHTML = `<div class="maint-log-empty">${empty}</div>`;
     return;
   }
-  list.innerHTML = entries
-    .map((entry) => {
-      const pillClass = entry.kind === "watchdog" ? "pill-warn" : "pill-blue";
-      const pillLabel = entry.kind === "watchdog" ? "Watchdog" : entry.kind === "check" ? "Check" : "Maintenance";
-      return `<div class="maint-log-row">
-        <span class="pill ${pillClass}" title="${pillLabel === "Watchdog" ? "A watched app event." : pillLabel === "Check" ? "A background check." : "A maintenance run."}">${pillLabel}</span>
-        <span class="maint-log-text" title="${escapeHtml(entry.message)}">${escapeHtml(entry.message)}</span>
-        <span class="maint-log-time" title="${escapeHtml(formatLogWhen(entry.stamp))}">${escapeHtml(formatLogWhen(entry.stamp))}</span>
-      </div>`;
-    })
-    .join("");
+  list.innerHTML = entries.map(renderLogRow).join("");
 }
 
 function renderSchedule(s) {
   state.schedule = s;
+  if (Array.isArray(s.logs)) state.activityLogs = s.logs;
   setScheduleToggle(document.getElementById("sched-enabled"), !!s.enabled);
   document.getElementById("sched-enabled-label").textContent = s.enabled ? "Enabled" : "Disabled";
   setScheduleDay(s.day_of_week || "Sunday");
@@ -2832,6 +3643,10 @@ document.addEventListener("click", async (e) => {
       showToast("Command copied", "success");
     } else if (d.openTab) {
       openTab(d.openTab);
+    } else if (d.attention === "restart") {
+      await restartPc();
+    } else if (d.attention === "windows-security") {
+      await invoke("open_windows_security");
     } else if (d.watchedRemove) {
       await removeWatchedApp(d.watchedRemove);
     } else if (d.watchedPick) {
@@ -2985,11 +3800,16 @@ function initDiskTab() {
 async function populateDriveSelect() {
   if (!state.health) await loadHealth();
   const sel = document.getElementById("lf-root");
-  if (sel.options.length > 0) return;
+  const dupSel = document.getElementById("dup-root");
+  if (sel.options.length > 0) {
+    if (!dupSel.options.length) dupSel.innerHTML = sel.innerHTML;
+    return;
+  }
   const drives = (state.health?.drives || []).filter((d) => d.drive_type === "Local Disk");
   sel.innerHTML = drives
     .map((d) => `<option value="${escapeHtml(d.letter)}\\">${escapeHtml(d.letter)} ${escapeHtml(d.label)}</option>`)
     .join("");
+  dupSel.innerHTML = sel.innerHTML;
 }
 
 function diskHealthPercent(d) {
@@ -3159,6 +3979,7 @@ async function loadDiskHealth() {
     }
   } finally {
     diskHealthLoading = false;
+    updateOverviewHub();
   }
 }
 
@@ -4265,8 +5086,6 @@ function applyStaticTooltips() {
     ["#tab-overview h1", "A snapshot of this PC: memory, uptime, space freed, drives, and watched apps."],
     ["#overview-subtitle", "The processor name and a short status line for this PC."],
     ["#btn-refresh-health", "Reload memory, uptime, drives, and watched apps."],
-    ["#reboot-banner", "Windows asked for a restart. Restarting finishes pending updates or driver changes."],
-    ["#btn-restart-now", "Restart this PC now. PC Care will ask before restarting."],
     ["#tab-overview .stat-card:nth-child(1)", "How much RAM is in use right now."],
     ["#stat-ram", "Current memory use."],
     ["#bar-ram", "How full system memory is."],
