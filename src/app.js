@@ -38,6 +38,12 @@ const state = {
   updatePins: [],
   updateHistory: [],
   lastUpdatesCheck: 0,
+  updatesRunning: false,
+  updatePumping: false,
+  updateStopRequested: false,
+  updateQueue: [],
+  updateQueueDone: 0,
+  updateRowStatus: {},
   diskHealth: [],
   security: null,
   securityLoadedAt: 0,
@@ -1390,6 +1396,21 @@ function updateMenuHtml(id, items) {
     </div>`;
 }
 
+function updateStatusPill(id) {
+  const status = state.updateRowStatus[id];
+  if (!status) return "";
+  const tone = status.status === "success"
+    ? "pill-green"
+    : status.status === "failed" || status.status === "stopped"
+      ? "pill-red"
+        : status.status === "restarting" || status.status === "verifying"
+          ? "pill-warn"
+          : status.status === "queued"
+            ? "pill-muted"
+            : "pill-blue";
+  return `<span class="pill ${tone}" title="${escapeHtml(status.message)}">${escapeHtml(status.label)}</span>`;
+}
+
 function updateAppCell(name, id, extra = "") {
   return `
     <div class="update-app">
@@ -1398,10 +1419,50 @@ function updateAppCell(name, id, extra = "") {
         <div class="row-title">
           <span>${escapeHtml(name || id)}</span>
           ${extra}
+          ${updateStatusPill(id)}
         </div>
         <div class="row-sub">${escapeHtml(id)}</div>
       </div>
     </div>`;
+}
+
+function updateNamesFor(ids) {
+  const names = {};
+  ids.forEach((id) => {
+    const pkg = state.updates.find((item) => item.id === id);
+    names[id] = pkg?.name || id;
+  });
+  return names;
+}
+
+function setUpdateRowStatus(id, status, message) {
+  const label = status === "success"
+    ? "Updated"
+    : status === "failed"
+      ? "Failed"
+      : status === "stopped"
+        ? "Stopped"
+        : status === "queued"
+          ? "Queued"
+          : status === "restarting"
+            ? "Restarting"
+            : status === "downloading"
+              ? "Downloading"
+              : status === "installing"
+                ? "Installing"
+                : status === "verifying"
+                  ? "Verifying"
+                  : status === "looking"
+                    ? "Looking up"
+                    : "Updating";
+  state.updateRowStatus[id] = { status, message, label };
+  const row = document.querySelector(`.update-row[data-update-id="${CSS.escape(id)}"]`);
+  const title = row?.querySelector(".row-title");
+  if (!title) return;
+  title.querySelectorAll(".pill").forEach((pill) => {
+    if (["Updating", "Restarting", "Updated", "Failed", "Stopped", "Queued", "Downloading", "Installing", "Verifying", "Looking up"].includes(pill.textContent)) pill.remove();
+  });
+  title.insertAdjacentHTML("beforeend", updateStatusPill(id));
 }
 
 function updateVersionCell(pkg) {
@@ -1628,12 +1689,12 @@ function renderUpdates() {
     .map((pkg) => {
       const selected = state.selectedUpdateIds.has(pkg.id);
       return `
-    <div class="update-row ${selected ? "selected" : ""}">
+    <div class="update-row ${selected ? "selected" : ""}" data-update-id="${escapeHtml(pkg.id)}">
       <span><input type="checkbox" data-update-select="${escapeHtml(pkg.id)}" ${selected ? "checked" : ""} aria-label="Select ${escapeHtml(pkg.name)}" title="Select ${escapeHtml(pkg.name)} so you can update it with the other checked apps." /></span>
       ${updateAppCell(pkg.name, pkg.id)}
       ${updateVersionCell(pkg)}
       <div class="update-actions">
-        <button class="btn btn-secondary btn-sm" data-update-one="${escapeHtml(pkg.id)}" title="Install the newer version of ${escapeHtml(pkg.name)} now.">${uiIcon("download")}Update</button>
+        ${updateQueueButton(pkg)}
         ${updateMenuHtml(pkg.id, [
           { label: "Pin", icon: "pin", title: "Keep this version and hide the update until you unpin it.", attrs: `data-pin="${escapeHtml(pkg.id)}"` },
           { label: "Exclude", icon: "ban", title: "Skip this app in Update All and weekly updates until you include it again.", attrs: `data-toggle-exclude="${escapeHtml(pkg.id)}" data-excluded="false"` },
@@ -1656,8 +1717,10 @@ let settingsSaving = false;
 let diskHealthLoading = false;
 let toolsLoaded = false;
 
-async function scanUpdates() {
-  if (updatesScanning) return;
+async function scanUpdates(options = {}) {
+  const fromPump = options && options.fromPump === true;
+  if (updatesScanning || state.updatesRunning) return;
+  if (state.updatePumping && !fromPump) return;
   updatesScanning = true;
   const btn = document.getElementById("btn-scan-updates");
   const container = document.getElementById("updates-container");
@@ -1674,7 +1737,7 @@ async function scanUpdates() {
     container.innerHTML = `<div class="empty-state">Error scanning winget: ${escapeHtml(err)}</div>`;
     showToast(`Winget scan failed: ${err}`, "error");
   } finally {
-    btn.disabled = false;
+    btn.disabled = !!state.updatePumping;
     if (scanLabel) scanLabel.textContent = "Check for Updates";
     updatesScanning = false;
     loadPinsAndHistory();
@@ -1705,7 +1768,7 @@ function renderUpdateErrors(failedList) {
     .join("");
 
   list.querySelectorAll("[data-force-retry]").forEach((btn) => {
-    btn.addEventListener("click", () => runWingetUpgrades([btn.dataset.forceRetry], true));
+    btn.addEventListener("click", () => enqueueUpdates([btn.dataset.forceRetry], true));
   });
 }
 
@@ -1713,53 +1776,186 @@ document.getElementById("btn-dismiss-errors").addEventListener("click", () => {
   renderUpdateErrors([]);
 });
 
-async function runWingetUpgrades(ids, force = false) {
+function updateStatusBusy(status) {
+  return ["running", "restarting", "looking", "downloading", "verifying", "installing"].includes(status);
+}
+
+function updateQueueButton(pkg) {
+  const queued = state.updateQueue.some((item) => item.id === pkg.id);
+  const status = state.updateRowStatus[pkg.id]?.status;
+  const busy = updateStatusBusy(status) || status === "success";
+  if (queued) {
+    return `<button class="btn btn-ghost btn-sm" data-unqueue-update="${escapeHtml(pkg.id)}" title="Remove ${escapeHtml(pkg.name)} from the update queue.">${uiIcon("close")}Remove</button>`;
+  }
+  return `<button class="btn btn-secondary btn-sm" data-update-one="${escapeHtml(pkg.id)}" ${busy ? "disabled" : ""} title="Add ${escapeHtml(pkg.name)} to the update queue.">${uiIcon("download")}Update</button>`;
+}
+
+function refreshUpdateQueueCount() {
+  const count = document.getElementById("update-progress-count");
+  if (!count) return;
+  const waiting = state.updateQueue.length;
+  const running = state.updatesRunning ? 1 : 0;
+  const total = state.updateQueueDone + running + waiting;
+  const current = Math.min(total, state.updateQueueDone + running);
+  count.textContent = total ? `${current} / ${total}` : "0 / 0";
+}
+
+function enqueueUpdates(ids, force = false) {
+  if (state.updateStopRequested) return 0;
+  let added = 0;
+  ids.forEach((id) => {
+    if (!id || state.updateQueue.some((item) => item.id === id)) return;
+    const status = state.updateRowStatus[id]?.status;
+    if (updateStatusBusy(status) || status === "success") return;
+    const name = updateNamesFor([id])[id];
+    state.updateQueue.push({ id, force: !!force });
+    setUpdateRowStatus(id, "queued", `Queued ${name}`);
+    added += 1;
+  });
+  if (!added && !state.updatePumping) return 0;
+  refreshUpdateQueueCount();
+  renderUpdates();
+  pumpUpdateQueue();
+  return added;
+}
+
+async function pumpUpdateQueue() {
+  if (state.updatePumping) return;
+  state.updatePumping = true;
+  state.updateStopRequested = false;
+  state.updateQueueDone = 0;
+  while (state.updateQueue.length && !state.updateStopRequested) {
+    const next = state.updateQueue.shift();
+    refreshUpdateQueueCount();
+    renderUpdates();
+    await runWingetUpgrades([next.id], next.force, { queued: true });
+    if (state.updateStopRequested) break;
+    state.updateQueueDone += 1;
+    refreshUpdateQueueCount();
+  }
+  const stopped = state.updateStopRequested;
+  if (stopped) {
+    state.updateQueue.forEach((item) => {
+      setUpdateRowStatus(item.id, "stopped", "Left in the queue when updates were stopped.");
+    });
+    state.updateQueue = [];
+  } else if (state.updateQueueDone > 0) {
+    showToast(`Updates finished: ${state.updateQueueDone} app(s) processed.`, "success");
+  }
+  state.updateStopRequested = false;
+  state.updateQueueDone = 0;
+  document.getElementById("update-progress-box")?.classList.add("hidden");
+  document.getElementById("btn-stop-updates")?.classList.add("hidden");
+  document.getElementById("update-progress-bar")?.classList.remove("indeterminate");
+  refreshUpdateQueueCount();
+  await scanUpdates({ fromPump: true });
+  state.updatePumping = false;
+  if (state.updateQueue.length) {
+    pumpUpdateQueue();
+    return;
+  }
+  renderUpdates();
+}
+
+async function runWingetUpgrades(ids, force = false, options = {}) {
   if (!ids.length) return;
-  const prompt = force
-    ? `Force install ${ids.length} app update(s) now?`
-    : `Install ${ids.length} app update(s) now?`;
-  if (!(await askConfirm(prompt, {
-    title: force ? "Force install updates?" : "Install updates?",
-    confirmLabel: force ? "Force Install" : "Install",
-  }))) return;
+  if (!options.queued) {
+    if (state.updatesRunning || state.updatePumping) return;
+    const prompt = force
+      ? `Force install ${ids.length} app update(s) now?`
+      : `Install ${ids.length} app update(s) now?`;
+    if (!(await askConfirm(prompt, {
+      title: force ? "Force install updates?" : "Install updates?",
+      confirmLabel: force ? "Force Install" : "Install",
+    }))) return;
+  }
+  if (state.updatesRunning) return;
   const box = document.getElementById("update-progress-box");
   const text = document.getElementById("update-progress-text");
   const count = document.getElementById("update-progress-count");
   const bar = document.getElementById("update-progress-bar");
   const runBtn = document.getElementById("btn-run-updates");
   const scanBtn = document.getElementById("btn-scan-updates");
+  const names = updateNamesFor(ids);
+  const stopBtn = document.getElementById("btn-stop-updates");
 
+  state.updatesRunning = true;
+  ids.forEach((id) => setUpdateRowStatus(id, "running", `Waiting to update ${names[id]}`));
+  renderUpdates();
   box.classList.remove("hidden");
-  runBtn.disabled = true;
+  stopBtn?.classList.remove("hidden");
+  if (stopBtn) stopBtn.disabled = false;
   scanBtn.disabled = true;
   text.textContent = force
-    ? `Force upgrading ${ids.length} package(s)...`
-    : `Starting ${ids.length} update(s)...`;
-  count.textContent = `0 / ${ids.length}`;
-  bar.style.width = "0%";
+    ? `Force updating ${names[ids[0]]}...`
+    : `Updating ${names[ids[0]]}...`;
+  const detail = document.getElementById("update-progress-detail");
+  const steps = document.getElementById("update-progress-steps");
+  if (detail) detail.textContent = "Starting Winget...";
+  if (steps) steps.innerHTML = "";
+  refreshUpdateQueueCount();
+  bar.classList.add("indeterminate");
+  bar.style.width = "35%";
 
   try {
-    const summary = await invoke("run_updates", { ids, force });
+    const summary = await invoke("run_updates", { ids, force, names });
     const ok = summary.succeeded.length;
     const fail = summary.failed.length;
     renderUpdateErrors(summary.failed);
-    showToast(
-      `Updates finished: ${ok} succeeded${fail > 0 ? `, ${fail} failed` : ""}`,
-      fail > 0 ? "error" : "success"
-    );
-    await scanUpdates();
+    if (summary.stopped) {
+      state.updateStopRequested = true;
+      text.textContent = `Updates stopped. ${ok} succeeded${fail > 0 ? `, ${fail} failed` : ""}.`;
+      showToast(text.textContent, "error");
+    } else if (!options.queued) {
+      text.textContent = `Updates finished: ${ok} succeeded${fail > 0 ? `, ${fail} failed` : ""}`;
+      bar.style.width = "100%";
+      showToast(text.textContent, fail > 0 ? "error" : "success");
+    }
+    state.updatesRunning = false;
+    if (!options.queued) await scanUpdates();
   } catch (err) {
+    ids.forEach((id) => setUpdateRowStatus(id, "failed", String(err)));
     showToast(`Update error: ${err}`, "error");
   } finally {
-    box.classList.add("hidden");
-    scanBtn.disabled = false;
+    state.updatesRunning = false;
+    if (!state.updatePumping) {
+      box.classList.add("hidden");
+      stopBtn?.classList.add("hidden");
+      bar.classList.remove("indeterminate");
+    }
+    scanBtn.disabled = !!state.updatePumping;
+    updateUpdatesChrome();
   }
 }
 
+document.getElementById("btn-stop-updates")?.addEventListener("click", async () => {
+  const stopBtn = document.getElementById("btn-stop-updates");
+  const text = document.getElementById("update-progress-text");
+  if (stopBtn) stopBtn.disabled = true;
+  if (text) text.textContent = "Stopping the update...";
+  state.updateStopRequested = true;
+  try {
+    await invoke("stop_updates");
+  } catch (err) {
+    showToast(String(err), "error");
+  }
+});
+
 document.getElementById("btn-scan-updates").addEventListener("click", scanUpdates);
-document.getElementById("btn-run-updates").addEventListener("click", () => {
-  const ids = availableUpdates().map((u) => u.id);
-  runWingetUpgrades(ids);
+document.getElementById("btn-run-updates").addEventListener("click", async () => {
+  const ids = availableUpdates()
+    .map((u) => u.id)
+    .filter((id) => {
+      if (state.updateQueue.some((item) => item.id === id)) return false;
+      const status = state.updateRowStatus[id]?.status;
+      return !updateStatusBusy(status) && status !== "success";
+    });
+  if (!ids.length) return;
+  if (!(await askConfirm(`Add ${ids.length} app update(s) to the queue?`, {
+    title: "Queue updates?",
+    confirmLabel: "Add to queue",
+  }))) return;
+  enqueueUpdates(ids);
 });
 
 document.querySelectorAll("#tab-updates .chip").forEach((chip) => {
@@ -1777,8 +1973,14 @@ document.getElementById("updates-search").addEventListener("input", (e) => {
   renderUpdates();
 });
 
-document.getElementById("btn-update-selected").addEventListener("click", () => {
-  runWingetUpgrades([...state.selectedUpdateIds]);
+document.getElementById("btn-update-selected").addEventListener("click", async () => {
+  const ids = [...state.selectedUpdateIds];
+  if (!ids.length) return;
+  if (!(await askConfirm(`Add ${ids.length} selected update(s) to the queue?`, {
+    title: "Queue selected updates?",
+    confirmLabel: "Add to queue",
+  }))) return;
+  enqueueUpdates(ids);
 });
 
 document.getElementById("btn-clear-selection").addEventListener("click", () => {
@@ -1810,10 +2012,39 @@ document.getElementById("tab-updates").addEventListener("change", (e) => {
 
 listen("update-progress", (event) => {
   const p = event.payload;
-  document.getElementById("update-progress-text").textContent = `${p.id}: ${p.message}`;
-  document.getElementById("update-progress-count").textContent = `${p.index} / ${p.total}`;
-  const pct = p.total > 0 ? Math.round((p.index / p.total) * 100) : 0;
-  document.getElementById("update-progress-bar").style.width = `${pct}%`;
+  const name = p.name || p.id;
+  const status = p.phase || p.status || "running";
+  document.getElementById("update-progress-text").textContent = p.message || `${name}: updating`;
+  const detail = document.getElementById("update-progress-detail");
+  if (detail) detail.textContent = p.detail || "";
+  const steps = document.getElementById("update-progress-steps");
+  if (steps) {
+    const items = Array.isArray(p.steps) ? p.steps : [];
+    steps.innerHTML = items.map((step) => `<li>${escapeHtml(step)}</li>`).join("");
+  }
+  refreshUpdateQueueCount();
+  const done = p.status === "success" || p.status === "failed" || p.status === "stopped";
+  const download = Number.isFinite(p.percent) ? p.percent : null;
+  const waiting = state.updateQueue.length;
+  const running = state.updatesRunning ? 1 : 0;
+  const total = Math.max(1, state.updateQueueDone + running + waiting);
+  const base = state.updateQueueDone;
+  const bar = document.getElementById("update-progress-bar");
+  if (bar) {
+    if (!done && download == null) {
+      bar.classList.add("indeterminate");
+      bar.style.width = "35%";
+    } else {
+      bar.classList.remove("indeterminate");
+      const extra = download == null || done ? (done ? 1 : 0) : download / 100;
+      const pct = Math.round(((base + extra) / total) * 100);
+      bar.style.width = `${Math.max(0, Math.min(100, pct))}%`;
+    }
+  }
+  if (p.id) {
+    const rowMessage = p.detail ? `${p.message || `Updating ${name}`}. ${p.detail}` : (p.message || `Updating ${name}`);
+    setUpdateRowStatus(p.id, done ? p.status : status, rowMessage);
+  }
 });
 
 // ================= CLEANER =================
@@ -2656,7 +2887,7 @@ async function runWizard() {
         const ids = availableUpdates().map((u) => u.id);
         if (ids.length) {
           setStep("updates", "running", `Installing ${ids.length} update(s)...`);
-          const summary = await invoke("run_updates", { ids, force: false });
+          const summary = await invoke("run_updates", { ids, force: false, names: updateNamesFor(ids) });
           installed = summary.succeeded.length;
           updateFailures = summary.failed.length;
           renderUpdateErrors(summary.failed);
@@ -3761,7 +3992,12 @@ document.addEventListener("click", async (e) => {
         menu.classList.toggle("up", rect.bottom + 140 > window.innerHeight);
       }
     } else if (d.updateOne) {
-      runWingetUpgrades([d.updateOne]);
+      enqueueUpdates([d.updateOne]);
+    } else if (d.unqueueUpdate) {
+      state.updateQueue = state.updateQueue.filter((item) => item.id !== d.unqueueUpdate);
+      delete state.updateRowStatus[d.unqueueUpdate];
+      refreshUpdateQueueCount();
+      renderUpdates();
     } else if (d.toggleExclude) {
       closeStartupMenus();
       const nextExcluded = d.excluded !== "true";
@@ -3772,7 +4008,7 @@ document.addEventListener("click", async (e) => {
       renderUpdates();
       showToast(nextExcluded ? `Excluded ${d.toggleExclude}` : `Included ${d.toggleExclude}`);
     } else if (d.forceRetryHist) {
-      runWingetUpgrades([d.forceRetryHist], false);
+      enqueueUpdates([d.forceRetryHist], true);
     } else if (d.markKnown) {
       t.disabled = true;
       await invoke("mark_startup_known", { uniqueId: d.markKnown });
@@ -5364,8 +5600,9 @@ function applyStaticTooltips() {
     ["#tab-updates h1", "Find and install newer versions of apps that Winget knows about."],
     ["#updates-subtitle", "Updates come from Windows Package Manager. This line also shows the last scan time."],
     ["#btn-scan-updates", "Ask Winget which installed apps have a newer version."],
-    ["#btn-run-updates", "Install every available update that is not excluded."],
-    ["#update-progress-box", "Shows which update is running and how many are left."],
+    ["#btn-run-updates", "Add every available update that is not excluded to the queue."],
+    ["#update-progress-box", "Shows which app is updating, how far the download has gone, and whether Winget is still working."],
+    ["#btn-stop-updates", "Stop the current app update and clear the rest of the queue."],
     ["#btn-dismiss-errors", "Hide the failed updates list."],
     ['[data-updates-filter="available"]', "Show apps that have a newer version ready to install."],
     ['[data-updates-filter="pinned"]', "Show apps whose current version is pinned, so the update stays hidden."],
@@ -5374,7 +5611,7 @@ function applyStaticTooltips() {
     ["#updates-search", "Filter the update list by app name or package id."],
     ["#btn-clear-history", "Clear the update history list."],
     ["#updates-select-all", "Select or clear every visible available update."],
-    ["#btn-update-selected", "Install the checked updates."],
+    ["#btn-update-selected", "Add the checked updates to the queue."],
     ["#btn-clear-selection", "Uncheck every selected update."],
     ["#updates-head-check", "Select or clear every visible update."],
     ["#tab-cleaner h1", "Remove safe temp files and caches. Locked files are skipped."],

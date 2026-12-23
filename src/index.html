@@ -238,9 +238,16 @@
         <div id="update-progress-box" class="card progress-card hidden">
           <div class="progress-head">
             <span id="update-progress-text">Preparing updates...</span>
-            <span id="update-progress-count">0 / 0</span>
+            <span class="progress-head-actions">
+              <span id="update-progress-count">0 / 0</span>
+              <button type="button" class="btn btn-secondary btn-sm hidden" id="btn-stop-updates">
+                <span class="material-symbols-outlined ui-icon" aria-hidden="true">stop</span>Stop
+              </button>
+            </span>
           </div>
           <div class="progress-track"><div class="progress-fill" id="update-progress-bar" style="width:0%"></div></div>
+          <p id="update-progress-detail" class="progress-detail"></p>
+          <ol id="update-progress-steps" class="progress-steps"></ol>
         </div>
 
         <div id="update-errors-box" class="card error-panel hidden">

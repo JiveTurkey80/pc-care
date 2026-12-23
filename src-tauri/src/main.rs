@@ -258,8 +258,10 @@ async fn run_updates(
     app: AppHandle,
     ids: Vec<String>,
     force: Option<bool>,
+    names: Option<std::collections::HashMap<String, String>>,
 ) -> Result<updates::UpdateRunSummary, String> {
     let use_force = force.unwrap_or(false);
+    let names = names.unwrap_or_default();
     tauri::async_runtime::spawn_blocking(move || {
         let cfg = config::load_config();
         if cfg.restore_point_before_updates && ids.len() > 1 {
@@ -268,7 +270,7 @@ async fn run_updates(
                 Err(e) => config::append_log(&format!("Pre-update restore point failed: {}", e)),
             }
         }
-        updates::upgrade_packages(Some(&app), ids, use_force)
+        updates::upgrade_packages(Some(&app), ids, use_force, names, true)
     })
     .await
     .map_err(|e| e.to_string())
@@ -586,6 +588,11 @@ fn stop_duplicate_scan() {
 }
 
 #[tauri::command]
+fn stop_updates() {
+    updates::stop_updates();
+}
+
+#[tauri::command]
 fn log_activity(message: String) {
     let text = message.trim();
     if !text.is_empty() {
@@ -786,6 +793,7 @@ fn main() {
             recycle_paths,
             scan_duplicates,
             stop_duplicate_scan,
+            stop_updates,
             log_activity,
             get_activity_logs,
             get_security_status,

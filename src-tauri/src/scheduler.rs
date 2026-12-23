@@ -268,7 +268,13 @@ fn run_maintenance(respect_conditions: bool) {
                 if ids.is_empty() {
                     append_log("Winget: all non-excluded apps are already up to date.");
                 } else {
-                    let summary = updates::upgrade_packages(None, ids, false);
+                    let summary = updates::upgrade_packages(
+                        None,
+                        ids,
+                        false,
+                        std::collections::HashMap::new(),
+                        false,
+                    );
                     append_log(&format!(
                         "Winget maintenance finished: {} updated, {} failed.",
                         summary.succeeded.len(),

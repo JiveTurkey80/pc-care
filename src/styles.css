@@ -595,6 +595,34 @@ h2 {
   background: var(--warn);
 }
 
+.progress-fill.indeterminate {
+  width: 35% !important;
+  animation: progress-slide 1.2s ease-in-out infinite;
+}
+
+@keyframes progress-slide {
+  0% { transform: translateX(-120%); }
+  100% { transform: translateX(320%); }
+}
+
+.progress-detail {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.progress-steps {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.progress-steps:empty,
+.progress-detail:empty {
+  display: none;
+}
+
 .alert-banner {
   display: flex;
   align-items: center;
@@ -2277,8 +2305,17 @@ select:focus {
 .progress-head {
   display: flex;
   justify-content: space-between;
+  align-items: center;
+  gap: 12px;
   font-size: 13px;
   margin-bottom: 8px;
+}
+
+.progress-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
 }
 
 .error-panel {
