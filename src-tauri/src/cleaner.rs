@@ -4,9 +4,13 @@ use crate::config::{
 };
 use chrono::Local;
 use serde::{Deserialize, Serialize};
+use std::ffi::OsStr;
 use std::fs;
+use std::os::windows::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
 use walkdir::WalkDir;
+use windows::core::PCWSTR;
+use windows::Win32::Storage::FileSystem::{MoveFileExW, MOVEFILE_DELAY_UNTIL_REBOOT};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CleanupCategory {
@@ -24,6 +28,7 @@ pub struct CleanupResult {
     pub bytes_freed: u64,
     pub files_deleted: u64,
     pub files_skipped: u64,
+    pub files_scheduled: u64,
     pub total_lifetime_freed: u64,
 }
 
@@ -180,10 +185,43 @@ Write-Output "$size|$count"
     (0, 0)
 }
 
-fn clean_directory_contents(root: &Path) -> (u64, u64, u64) {
+fn to_wide(path: &Path) -> Vec<u16> {
+    OsStr::new(path).encode_wide().chain(std::iter::once(0)).collect()
+}
+
+fn schedule_delete_on_reboot(path: &Path) -> bool {
+    let wide = to_wide(path);
+    unsafe {
+        MoveFileExW(
+            PCWSTR(wide.as_ptr()),
+            PCWSTR::null(),
+            MOVEFILE_DELAY_UNTIL_REBOOT,
+        )
+        .is_ok()
+    }
+}
+
+fn try_remove_file(path: &Path) -> bool {
+    if fs::remove_file(path).is_ok() {
+        return true;
+    }
+    if let Ok(meta) = fs::symlink_metadata(path) {
+        let mut perms = meta.permissions();
+        if perms.readonly() {
+            perms.set_readonly(false);
+            if fs::set_permissions(path, perms).is_ok() && fs::remove_file(path).is_ok() {
+                return true;
+            }
+        }
+    }
+    false
+}
+
+fn clean_directory_contents(root: &Path) -> (u64, u64, u64, u64) {
     let mut freed = 0u64;
     let mut deleted = 0u64;
     let mut skipped = 0u64;
+    let mut scheduled = 0u64;
 
     // Delete files first, then empty directories deepest-first
     let mut dirs: Vec<PathBuf> = Vec::new();
@@ -195,14 +233,13 @@ fn clean_directory_contents(root: &Path) -> (u64, u64, u64) {
         }
         if entry.file_type().is_file() {
             let size = entry.metadata().map(|m| m.len()).unwrap_or(0);
-            match fs::remove_file(&path) {
-                Ok(_) => {
-                    freed = freed.saturating_add(size);
-                    deleted = deleted.saturating_add(1);
-                }
-                Err(_) => {
-                    skipped = skipped.saturating_add(1);
-                }
+            if try_remove_file(&path) {
+                freed = freed.saturating_add(size);
+                deleted = deleted.saturating_add(1);
+            } else if schedule_delete_on_reboot(&path) {
+                scheduled = scheduled.saturating_add(1);
+            } else {
+                skipped = skipped.saturating_add(1);
             }
         } else if entry.file_type().is_dir() {
             dirs.push(path);
@@ -211,10 +248,12 @@ fn clean_directory_contents(root: &Path) -> (u64, u64, u64) {
 
     dirs.sort_by(|a, b| b.components().count().cmp(&a.components().count()));
     for d in dirs {
-        let _ = fs::remove_dir(d);
+        if fs::remove_dir(&d).is_err() {
+            let _ = schedule_delete_on_reboot(&d);
+        }
     }
 
-    (freed, deleted, skipped)
+    (freed, deleted, skipped, scheduled)
 }
 
 pub fn scan_cleanup_categories() -> Vec<CleanupCategory> {
@@ -291,6 +330,7 @@ pub fn run_cleanup(category_ids: Vec<String>) -> Result<CleanupResult, String> {
     let mut bytes_freed = 0u64;
     let mut files_deleted = 0u64;
     let mut files_skipped = 0u64;
+    let mut files_scheduled = 0u64;
 
     for id in &category_ids {
         if ![
@@ -316,10 +356,11 @@ pub fn run_cleanup(category_ids: Vec<String>) -> Result<CleanupResult, String> {
             }
         } else {
             for p in category_paths(id) {
-                let (f, d, s) = clean_directory_contents(&p);
+                let (f, d, s, q) = clean_directory_contents(&p);
                 bytes_freed = bytes_freed.saturating_add(f);
                 files_deleted = files_deleted.saturating_add(d);
                 files_skipped = files_skipped.saturating_add(s);
+                files_scheduled = files_scheduled.saturating_add(q);
             }
         }
     }
@@ -330,9 +371,10 @@ pub fn run_cleanup(category_ids: Vec<String>) -> Result<CleanupResult, String> {
     let _ = save_config(&cfg);
 
     append_log(&format!(
-        "Cleanup finished: freed {:.2} MB ({} files deleted, {} locked/skipped)",
+        "Cleanup finished: freed {:.2} MB ({} files deleted, {} queued for restart, {} locked/skipped)",
         bytes_freed as f64 / (1024.0 * 1024.0),
         files_deleted,
+        files_scheduled,
         files_skipped
     ));
 
@@ -340,6 +382,7 @@ pub fn run_cleanup(category_ids: Vec<String>) -> Result<CleanupResult, String> {
         bytes_freed,
         files_deleted,
         files_skipped,
+        files_scheduled,
         total_lifetime_freed: cfg.total_bytes_freed,
     })
 }

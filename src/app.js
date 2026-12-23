@@ -394,11 +394,55 @@ document.getElementById("btn-copy-system-info")?.addEventListener("click", async
   }
 });
 
+listen("app-update-progress", (event) => {
+  const status = document.getElementById("about-release-status");
+  const label = event.payload?.label;
+  if (!status || !label) return;
+  status.classList.remove("hidden");
+  status.textContent = label;
+});
+
 document.getElementById("btn-about-check-updates")?.addEventListener("click", async () => {
+  const btn = document.getElementById("btn-about-check-updates");
+  const label = document.getElementById("about-check-updates-label");
+  if (!btn || btn.disabled) return;
+  const status = document.getElementById("about-release-status");
+  btn.disabled = true;
+  if (label) label.innerHTML = spinnerHtml();
+  if (status) {
+    status.classList.remove("hidden");
+    status.textContent = "Checking GitHub for a newer PC Care";
+  }
   try {
-    await invoke("open_https_url", { url: "https://github.com/JiveTurkey80/pc-care/releases" });
+    const result = await invoke("check_app_release");
+    if (result.update_available) {
+      if (status) {
+        status.classList.remove("hidden");
+        status.textContent = `PC Care ${result.latest_version} is available. Downloading and installing it.`;
+      }
+      const install = await invoke("install_app_release");
+      if (status) {
+        status.classList.remove("hidden");
+        status.textContent = install.message;
+      }
+      if (!install.started) btn.disabled = false;
+    } else if (status) {
+      status.classList.remove("hidden");
+      status.textContent = `PC Care ${result.current_version} is up to date.`;
+      btn.disabled = false;
+    } else {
+      btn.disabled = false;
+    }
   } catch (err) {
-    showToast(String(err), "error");
+    if (status) {
+      status.classList.remove("hidden");
+      status.textContent = String(err);
+    } else {
+      showToast(String(err), "error");
+    }
+    btn.disabled = false;
+  } finally {
+    if (label) label.textContent = "Check for Updates";
   }
 });
 
@@ -414,9 +458,39 @@ function setAboutClone(kind) {
 }
 
 function filterAboutLibraries() {
+  sortAboutLibraries();
   document.querySelectorAll("#about-lib-table .about-table-row").forEach((row) => {
     row.classList.toggle("hidden", row.dataset.libKind !== aboutLibKind);
   });
+}
+
+let aboutLibOriginalOrder = null;
+
+function aboutLibraryValue(row, key) {
+  if (key === "name") return row.querySelector(".about-lib-name")?.textContent || "";
+  if (key === "version") return row.children[1]?.textContent || "";
+  if (key === "license") return row.querySelector(".about-lib-license")?.textContent || "";
+  return "";
+}
+
+function sortAboutLibraries() {
+  const body = document.querySelector("#about-lib-table .about-table-body");
+  if (!body) return;
+  if (!aboutLibOriginalOrder) aboutLibOriginalOrder = Array.from(body.querySelectorAll(".about-table-row"));
+  const spec = tableSort.libraries;
+  const rows = spec.key
+    ? [...aboutLibOriginalOrder].sort((a, b) => compareTableValues(aboutLibraryValue(a, spec.key), aboutLibraryValue(b, spec.key), spec.dir))
+    : [...aboutLibOriginalOrder];
+  rows.forEach((row) => body.appendChild(row));
+}
+
+function renderAboutLibHead() {
+  const head = document.querySelector("#about-lib-table .about-table-head");
+  if (!head) return;
+  head.innerHTML = `
+    <span>${tableSortButton("libraries", "name", "Library", "Sort by library name.")}</span>
+    <span>${tableSortButton("libraries", "version", "Version", "Sort by version.")}</span>
+    <span>${tableSortButton("libraries", "license", "License", "Sort by license.")}</span>`;
 }
 
 async function copyAboutSystemInfo() {
@@ -949,7 +1023,14 @@ function excludedUpdates() {
 }
 
 function visibleAvailableUpdates() {
-  return availableUpdates().filter((pkg) => updateMatchesQuery(pkg.name, pkg.id));
+  return sortTableRows(
+    availableUpdates().filter((pkg) => updateMatchesQuery(pkg.name, pkg.id)),
+    "updates",
+    {
+      name: (pkg) => pkg.name || pkg.id,
+      version: (pkg) => pkg.available_version || pkg.current_version || "",
+    }
+  );
 }
 
 function updateMenuHtml(id, items) {
@@ -1056,13 +1137,18 @@ function updateUpdatesChrome() {
   if (head) {
     const showCheck = state.updatesFilter === "available";
     head.classList.toggle("no-check", !showCheck);
+    const detailKey = state.updatesFilter === "history" ? "status" : "version";
+    const detailLabel = state.updatesFilter === "history" ? "Status" : "Version";
+    const detailTitle = state.updatesFilter === "history"
+      ? "Sort by update result and time."
+      : "Sort by version.";
     head.innerHTML = showCheck
       ? `<span title="Select or clear every visible update."><input type="checkbox" id="updates-head-check" aria-label="Select all visible updates" title="Select or clear every visible update." /></span>
-         <span title="The app name and Winget package id.">${uiIcon("list")}Application</span>
-         <span title="The installed version and the newer version Winget found.">${uiIcon("info")}Version</span>
+         <span>${tableSortButton("updates", "name", `${uiIcon("list")}Application`, "Sort by application name.")}</span>
+         <span>${tableSortButton("updates", detailKey, `${uiIcon("info")}${detailLabel}`, detailTitle)}</span>
          <span title="Update this app, or open more actions such as pin and exclude.">${uiIcon("wrench")}Actions</span>`
-      : `<span title="The app name and Winget package id.">${uiIcon("list")}Application</span>
-         <span title="${state.updatesFilter === "history" ? "Whether the last update succeeded, and when it ran." : "The installed version and the newer version Winget found."}">${uiIcon("info")}${state.updatesFilter === "history" ? "Status" : "Version"}</span>
+      : `<span>${tableSortButton("updates", "name", `${uiIcon("list")}Application`, "Sort by application name.")}</span>
+         <span>${tableSortButton("updates", detailKey, `${uiIcon("info")}${detailLabel}`, detailTitle)}</span>
          <span title="Actions for this row, such as unpin, include, or retry.">${uiIcon("wrench")}Actions</span>`;
     const headCheck = document.getElementById("updates-head-check");
     if (headCheck) {
@@ -1078,7 +1164,14 @@ function renderUpdates() {
   updateUpdatesChrome();
 
   if (state.updatesFilter === "pinned") {
-    const pins = state.updatePins.filter((pin) => updateMatchesQuery(pin.name, pin.id, pin.version));
+    const pins = sortTableRows(
+      state.updatePins.filter((pin) => updateMatchesQuery(pin.name, pin.id, pin.version)),
+      "updates",
+      {
+        name: (pin) => pin.name || pin.id,
+        version: (pin) => pin.version || "",
+      }
+    );
     if (!pins.length) {
       container.innerHTML = `<div class="empty-state">${
         state.updatePins.length ? "No matching pinned apps." : "No pinned apps."
@@ -1102,7 +1195,14 @@ function renderUpdates() {
   }
 
   if (state.updatesFilter === "excluded") {
-    const rows = excludedUpdates().filter((pkg) => updateMatchesQuery(pkg.name, pkg.id));
+    const rows = sortTableRows(
+      excludedUpdates().filter((pkg) => updateMatchesQuery(pkg.name, pkg.id)),
+      "updates",
+      {
+        name: (pkg) => pkg.name || pkg.id,
+        version: (pkg) => pkg.available_version || pkg.current_version || "",
+      }
+    );
     if (!rows.length) {
       container.innerHTML = `<div class="empty-state">${
         excludedUpdates().length ? "No matching excluded apps." : "No excluded apps."
@@ -1130,9 +1230,16 @@ function renderUpdates() {
   }
 
   if (state.updatesFilter === "history") {
-    const rows = state.updateHistory
-      .filter((entry) => updateMatchesQuery(entry.id, entry.id, `${entry.message} ${entry.time}`))
-      .slice(0, 40);
+    const rows = sortTableRows(
+      state.updateHistory
+        .filter((entry) => updateMatchesQuery(entry.id, entry.id, `${entry.message} ${entry.time}`))
+        .slice(0, 40),
+      "updates",
+      {
+        name: (entry) => entry.id,
+        status: (entry) => `${entry.status || ""} ${entry.time || ""}`,
+      }
+    );
     if (!rows.length) {
       container.innerHTML = `<div class="empty-state">${
         state.updateHistory.length ? "No matching history." : "No updates recorded yet."
@@ -1316,7 +1423,10 @@ document.getElementById("btn-run-updates").addEventListener("click", () => {
 
 document.querySelectorAll("#tab-updates .chip").forEach((chip) => {
   chip.addEventListener("click", () => {
-    state.updatesFilter = chip.dataset.updatesFilter;
+    const next = chip.dataset.updatesFilter;
+    if (next === "history" && tableSort.updates.key === "version") tableSort.updates.key = "status";
+    if (next !== "history" && tableSort.updates.key === "status") tableSort.updates.key = "version";
+    state.updatesFilter = next;
     renderUpdates();
   });
 });
@@ -1751,10 +1861,16 @@ document.getElementById("btn-run-cleaner").addEventListener("click", async () =>
   if (runLabel) runLabel.textContent = "Cleaning...";
   try {
     const res = await invoke("run_cleanup", { categoryIds: ids });
-    showToast(
-      `Freed ${formatBytes(res.bytes_freed)} (${res.files_deleted} files removed, ${res.files_skipped} locked/skipped)`,
-      "success"
-    );
+    const scheduled = Number(res.files_scheduled || 0);
+    const skipped = Number(res.files_skipped || 0);
+    let detail = `${res.files_deleted} files removed`;
+    if (scheduled > 0) {
+      detail += `, ${scheduled} in use and queued for the next restart`;
+    }
+    if (skipped > 0) {
+      detail += `, ${skipped} locked/skipped`;
+    }
+    showToast(`Freed ${formatBytes(res.bytes_freed)} (${detail})`, "success");
     await loadCleaner();
     loadHealth();
   } catch (err) {
@@ -1791,6 +1907,14 @@ function startupItemVisible(item) {
 
 function findStartupItem(uniqueId) {
   return state.startupItems.find((item) => item.unique_id === uniqueId);
+}
+
+function startupFamilyKey(uniqueId) {
+  const id = String(uniqueId || "").toLowerCase();
+  if (id.startsWith("scheduled task::\\onedrive startup task-") || id.startsWith("scheduled task::onedrive startup task-")) {
+    return "scheduled task::onedrive startup task";
+  }
+  return "";
 }
 
 function startupGoogleQuery(item) {
@@ -1885,7 +2009,7 @@ function startupRowHtml(item, review) {
       <div class="startup-actions">
         ${
           review
-            ? `<button class="btn btn-subtle btn-sm" data-mark-known="${escapeHtml(item.unique_id)}" title="Mark ${escapeHtml(item.name)} as known so it leaves the review list.">${uiIcon("check")}Mark Known</button>`
+            ? `<button class="btn btn-subtle btn-sm" data-mark-known="${escapeHtml(item.unique_id)}" title="${startupFamilyKey(item.unique_id) ? "Mark OneDrive startup tasks as known so later OneDrive task names stay off the review list." : `Mark ${escapeHtml(item.name)} as known so it leaves the review list.`}">${uiIcon("check")}Mark Known</button>`
             : ""
         }
         <button type="button" class="icon-btn" data-google-startup="${escapeHtml(googleQuery)}" title="Search online for this startup item with your default search." aria-label="Search Online">${uiIcon("public")}</button>
@@ -1937,7 +2061,11 @@ function renderStartup() {
   updateStartupFilterCounts();
   closeStartupMenus();
 
-  const filtered = state.startupItems.filter(startupItemVisible);
+  const filtered = sortTableRows(state.startupItems.filter(startupItemVisible), "startup", {
+    name: (item) => item.name,
+    source: (item) => item.source,
+    status: (item) => (item.enabled ? 1 : 0),
+  });
   if (filtered.length === 0) {
     list.innerHTML = `<div class="card"><div class="empty-state">No matching startup items.</div></div>`;
     return;
@@ -1954,9 +2082,9 @@ function renderStartup() {
           <h2 title="New startup items that have not been marked known yet.">${uiIcon("warning")}Needs Review (${review.length})</h2>
         </div>
         <div class="startup-table-head">
-          <span title="The startup app name and the command Windows runs.">${uiIcon("list")}Application</span>
-          <span title="Where this item is registered, such as a Run key or Startup folder.">${uiIcon("folder")}Source</span>
-          <span title="Turn the startup item on or off.">${uiIcon("check")}Status</span>
+          <span>${tableSortButton("startup", "name", `${uiIcon("list")}Application`, "Sort by application name.")}</span>
+          <span>${tableSortButton("startup", "source", `${uiIcon("folder")}Source`, "Sort by source.")}</span>
+          <span>${tableSortButton("startup", "status", `${uiIcon("check")}Status`, "Sort by enabled or disabled.", true)}</span>
           <span title="Mark known, search online, or open more actions.">${uiIcon("wrench")}Actions</span>
         </div>
         <div class="list-container">
@@ -1973,9 +2101,9 @@ function renderStartup() {
           <span class="muted" title="How many known startup items match the current filters.">${known.length} item${known.length === 1 ? "" : "s"}</span>
         </div>
         <div class="startup-table-head">
-          <span title="The startup app name and the command Windows runs.">${uiIcon("list")}Application</span>
-          <span title="Where this item is registered, such as a Run key or Startup folder.">${uiIcon("folder")}Source</span>
-          <span title="Turn the startup item on or off.">${uiIcon("check")}Status</span>
+          <span>${tableSortButton("startup", "name", `${uiIcon("list")}Application`, "Sort by application name.")}</span>
+          <span>${tableSortButton("startup", "source", `${uiIcon("folder")}Source`, "Sort by source.")}</span>
+          <span>${tableSortButton("startup", "status", `${uiIcon("check")}Status`, "Sort by enabled or disabled.", true)}</span>
           <span title="Search online or open more actions.">${uiIcon("wrench")}Actions</span>
         </div>
         <div class="list-container">
@@ -2101,12 +2229,34 @@ function scheduleToggleOn(id) {
   return document.getElementById(id)?.classList.contains("on") || false;
 }
 
+const SCHEDULE_DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const SCHEDULE_DAY_FLAGS = {
+  1: "Sunday",
+  2: "Monday",
+  4: "Tuesday",
+  8: "Wednesday",
+  16: "Thursday",
+  32: "Friday",
+  64: "Saturday",
+};
+
+function normalizeScheduleDay(day) {
+  const raw = String(day || "").trim();
+  if (SCHEDULE_DAY_FLAGS[raw]) return SCHEDULE_DAY_FLAGS[raw];
+  const named = SCHEDULE_DAYS.find((name) => name.toLowerCase() === raw.toLowerCase());
+  if (named) return named;
+  const contained = SCHEDULE_DAYS.find((name) => raw.toLowerCase().includes(name.toLowerCase()));
+  return contained || "Sunday";
+}
+
 function selectedScheduleDay() {
-  return document.querySelector("#sched-days .sched-day.active")?.dataset.day || "Sunday";
+  return normalizeScheduleDay(
+    document.querySelector("#sched-days .sched-day.active")?.dataset.day || "Sunday"
+  );
 }
 
 function setScheduleDay(day) {
-  const next = day || "Sunday";
+  const next = normalizeScheduleDay(day);
   document.querySelectorAll("#sched-days .sched-day").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.day === next);
   });
@@ -2290,18 +2440,33 @@ function parseLogLine(line) {
 
 function visibleScheduleLogs() {
   const logs = Array.isArray(state.schedule?.logs) ? [...state.schedule.logs].reverse() : [];
-  return logs
+  const entries = logs
     .map(parseLogLine)
     .filter((entry) => {
       if (state.scheduleLogFilter === "maintenance") return entry.kind === "maintenance";
       if (state.scheduleLogFilter === "watchdog") return entry.kind === "watchdog";
       return true;
     });
+  return sortTableRows(entries, "logs", {
+    type: (entry) => entry.kind,
+    message: (entry) => entry.message,
+    time: (entry) => entry.stamp,
+  });
+}
+
+function renderScheduleLogHead() {
+  const head = document.querySelector("#tab-schedule .maint-log-head");
+  if (!head) return;
+  head.innerHTML = `
+    <span>${tableSortButton("logs", "type", `${uiIcon("info")}Type`, "Sort by log type.")}</span>
+    <span>${tableSortButton("logs", "message", `${uiIcon("list")}Message`, "Sort by message.")}</span>
+    <span>${tableSortButton("logs", "time", `${uiIcon("schedule")}Time`, "Sort by time.", true)}</span>`;
 }
 
 function renderScheduleLog() {
   const list = document.getElementById("maintenance-log");
   if (!list) return;
+  renderScheduleLogHead();
   if (!state.schedule) {
     list.innerHTML = `<div class="loading-panel">${spinnerHtml()}<div class="maint-log-row phantom-row">${phantomHtml("72px")}${phantomHtml("72%")}${phantomHtml("88px")}</div><div class="maint-log-row phantom-row">${phantomHtml("72px")}${phantomHtml("64%")}${phantomHtml("88px")}</div><div class="maint-log-row phantom-row">${phantomHtml("72px")}${phantomHtml("70%")}${phantomHtml("88px")}</div></div>`;
     return;
@@ -2800,10 +2965,14 @@ document.addEventListener("click", async (e) => {
     } else if (d.markKnown) {
       t.disabled = true;
       await invoke("mark_startup_known", { uniqueId: d.markKnown });
-      const item = findStartupItem(d.markKnown);
-      if (item) item.is_new = false;
+      const family = startupFamilyKey(d.markKnown);
+      state.startupItems.forEach((entry) => {
+        if (entry.unique_id === d.markKnown || (family && startupFamilyKey(entry.unique_id) === family)) {
+          entry.is_new = false;
+        }
+      });
       refreshStartupRow();
-      showToast("Marked as known startup item", "success");
+      showToast(family ? "OneDrive startup tasks marked as known" : "Marked as known startup item", "success");
     } else if (d.startupMenu) {
       const wrap = t.closest(".startup-menu-wrap");
       const menu = wrap && wrap.querySelector(".startup-menu");
@@ -3240,6 +3409,59 @@ function setDiskScanUi(running) {
   }
 }
 
+const tableSort = {
+  updates: { key: "", dir: "asc" },
+  startup: { key: "", dir: "asc" },
+  logs: { key: "", dir: "desc" },
+  libraries: { key: "", dir: "asc" },
+};
+
+function compareTableValues(a, b, dir) {
+  const mul = dir === "asc" ? 1 : -1;
+  if (typeof a === "number" && typeof b === "number") return (a - b) * mul;
+  return String(a || "").localeCompare(String(b || ""), undefined, { numeric: true, sensitivity: "base" }) * mul;
+}
+
+function sortTableRows(rows, table, getters) {
+  const spec = tableSort[table];
+  if (!spec || !spec.key || !getters[spec.key]) return rows;
+  const read = getters[spec.key];
+  return [...rows].sort((a, b) => compareTableValues(read(a), read(b), spec.dir));
+}
+
+function setTableSort(table, key) {
+  const current = tableSort[table];
+  if (!current || !key) return;
+  if (current.key === key) {
+    current.dir = current.dir === "asc" ? "desc" : "asc";
+  } else {
+    current.key = key;
+    current.dir = key === "time" || key === "status" ? "desc" : "asc";
+  }
+}
+
+function tableSortMark(table, key) {
+  const spec = tableSort[table];
+  if (!spec || spec.key !== key) return "";
+  return spec.dir === "asc" ? " ↑" : " ↓";
+}
+
+function tableSortButton(table, key, label, title, end = false) {
+  const spec = tableSort[table] || { key: "" };
+  const active = spec.key === key ? " active" : "";
+  return `<button type="button" class="col-sort${active}${end ? " col-sort-end" : ""}" data-table-sort="${table}" data-sort-key="${key}" title="${title}">${label}${tableSortMark(table, key)}</button>`;
+}
+
+function applyTableSort(table) {
+  if (table === "updates") renderUpdates();
+  if (table === "startup") renderStartup();
+  if (table === "logs") renderScheduleLog();
+  if (table === "libraries") {
+    renderAboutLibHead();
+    filterAboutLibraries();
+  }
+}
+
 const diskSort = {
   folders: { key: "size", dir: "desc" },
   files: { key: "size", dir: "desc" },
@@ -3290,6 +3512,10 @@ function setDiskSort(table, key) {
 function diskSelectBox(kind, path, label) {
   const checked = diskSelected[kind].has(path) ? "checked" : "";
   return `<span><input type="checkbox" data-disk-select="${kind}" data-path="${escapeHtml(path)}" ${checked} aria-label="Select ${escapeHtml(label)}" title="Select ${escapeHtml(label)}." /></span>`;
+}
+
+function diskOpenButton(path) {
+  return `<button type="button" class="icon-btn" data-reveal="${escapeHtml(path)}" title="Open this folder in File Explorer." aria-label="Open folder">${uiIcon("folder")}</button>`;
 }
 
 function diskSelectAllBox(kind, paths) {
@@ -3351,11 +3577,9 @@ function updateDiskSearchActions() {
   const selected = currentDiskSelection();
   const count = selected.length;
   const countEl = document.getElementById("disk-search-selected-count");
-  const showBtn = document.getElementById("btn-disk-show");
   const ignoreBtn = document.getElementById("btn-disk-ignore");
   const recycleBtn = document.getElementById("btn-disk-recycle");
   if (countEl) countEl.textContent = `${count} selected, ${formatBytes(selectedDiskBytes())}`;
-  if (showBtn) showBtn.disabled = count !== 1;
   if (ignoreBtn) ignoreBtn.disabled = diskSearchMode !== "leftovers" || count === 0;
   if (recycleBtn) recycleBtn.disabled = count === 0;
 }
@@ -3393,6 +3617,7 @@ function diskPhantomRows(kind, count = 6) {
         <span class="phantom phantom-check"></span>
         <div class="disk-table-name">${phantomHtml(name)}</div>
         <strong class="disk-table-end">${phantomHtml("56px")}</strong>
+        <span class="phantom phantom-icon"></span>
       </div>`;
     }
     if (kind === "leftovers") {
@@ -3403,6 +3628,7 @@ function diskPhantomRows(kind, count = 6) {
         <div class="disk-table-path">${phantomHtml(path)}</div>
         <div class="disk-table-end">${phantomHtml("28px")}</div>
         <strong class="disk-table-end">${phantomHtml("52px")}</strong>
+        <span class="phantom phantom-icon"></span>
       </div>`;
     }
     return `<div class="disk-table-row disk-file-row phantom-row">
@@ -3413,6 +3639,7 @@ function diskPhantomRows(kind, count = 6) {
       </div>
       <div>${phantomHtml("72px")}</div>
       <strong class="disk-table-end">${phantomHtml("52px")}</strong>
+      <span class="phantom phantom-icon"></span>
     </div>`;
   }).join("");
 }
@@ -3449,7 +3676,8 @@ function renderLargeFileScan(r) {
       `${diskSelectAllBox("files", [])}
        <span>${diskSortButton("files", "name", `${uiIcon("file")}File`, "Sort files by name.")}</span>
        <span>${diskSortButton("files", "modified", "Modified", "Sort files by modified date.")}</span>
-       <span>${diskSortButton("files", "size", "Size", "Sort files by size.", true)}</span>`,
+       <span>${diskSortButton("files", "size", "Size", "Sort files by size.", true)}</span>
+       <span></span>`,
       diskEmptyBody("Scan a drive or folder to list large files.")
     );
     updateDiskSearchActions();
@@ -3469,7 +3697,8 @@ function renderLargeFileScan(r) {
         "disk-folder-row",
         `${diskSelectAllBox("folders", folders.map((f) => f.path))}
          <span>${diskSortButton("folders", "name", `${uiIcon("folder")}Folder`, "Sort folders by name.")}</span>
-         <span>${diskSortButton("folders", "size", "Size", "Sort folders by size.", true)}</span>`,
+         <span>${diskSortButton("folders", "size", "Size", "Sort folders by size.", true)}</span>
+         <span></span>`,
         folders
           .map((f) => {
             const selected = diskSelected.folders.has(f.path);
@@ -3477,6 +3706,7 @@ function renderLargeFileScan(r) {
               ${diskSelectBox("folders", f.path, f.name)}
               <div class="disk-table-name" title="${escapeHtml(f.path)}">${escapeHtml(f.name)}</div>
               <strong class="clean-size disk-table-end">${formatBytes(f.size)}</strong>
+              ${diskOpenButton(f.path)}
             </div>`;
           })
           .join("")
@@ -3498,7 +3728,8 @@ function renderLargeFileScan(r) {
       `${diskSelectAllBox("files", files.map((f) => f.path))}
        <span>${diskSortButton("files", "name", `${uiIcon("file")}File`, "Sort files by name.")}</span>
        <span>${diskSortButton("files", "modified", "Modified", "Sort files by modified date.")}</span>
-       <span>${diskSortButton("files", "size", "Size", "Sort files by size.", true)}</span>`,
+       <span>${diskSortButton("files", "size", "Size", "Sort files by size.", true)}</span>
+       <span></span>`,
       files.length
         ? files
             .map((f) => {
@@ -3512,6 +3743,7 @@ function renderLargeFileScan(r) {
                 </div>
                 <div class="disk-table-path" title="${escapeHtml(f.modified || "")}">${escapeHtml(f.modified || "")}</div>
                 <strong class="clean-size disk-table-end">${formatBytes(f.size)}</strong>
+                ${diskOpenButton(f.path)}
               </div>`;
             })
             .join("")
@@ -3551,7 +3783,8 @@ function renderLeftoverScan(list) {
      <span>${diskSortButton("leftovers", "location", "Location", "Sort leftover folders by location.")}</span>
      <span>${diskSortButton("leftovers", "path", "Path", "Sort leftover folders by path.")}</span>
      <span>${diskSortButton("leftovers", "age", "Age", "Sort leftover folders by how long they have been untouched.", true)}</span>
-     <span>${diskSortButton("leftovers", "size", "Size", "Sort leftover folders by size.", true)}</span>`,
+     <span>${diskSortButton("leftovers", "size", "Size", "Sort leftover folders by size.", true)}</span>
+     <span></span>`,
     rows.length
       ? rows
           .map((l) => {
@@ -3563,6 +3796,7 @@ function renderLeftoverScan(list) {
               <div class="disk-table-path" title="${escapeHtml(l.path)}">${escapeHtml(shortLeftoverPath(l))}</div>
               <div class="disk-table-end" title="Untouched for ${l.age_days} days.">${l.age_days}d</div>
               <strong class="clean-size disk-table-end">${formatBytes(l.size)}</strong>
+              ${diskOpenButton(l.path)}
             </div>`;
           })
           .join("")
@@ -3581,7 +3815,8 @@ function renderDiskSearchLoading() {
        <span>${diskSortButton("leftovers", "location", "Location", "Sort leftover folders by location.")}</span>
        <span>${diskSortButton("leftovers", "path", "Path", "Sort leftover folders by path.")}</span>
        <span>${diskSortButton("leftovers", "age", "Age", "Sort leftover folders by how long they have been untouched.", true)}</span>
-       <span>${diskSortButton("leftovers", "size", "Size", "Sort leftover folders by size.", true)}</span>`,
+       <span>${diskSortButton("leftovers", "size", "Size", "Sort leftover folders by size.", true)}</span>
+       <span></span>`,
       diskLoadingBody("leftovers", 8)
     );
     return;
@@ -3592,15 +3827,10 @@ function renderDiskSearchLoading() {
     `${diskSelectAllBox("files", [])}
      <span>${diskSortButton("files", "name", `${uiIcon("file")}File`, "Sort files by name.")}</span>
      <span>${diskSortButton("files", "modified", "Modified", "Sort files by modified date.")}</span>
-     <span>${diskSortButton("files", "size", "Size", "Sort files by size.", true)}</span>`,
+     <span>${diskSortButton("files", "size", "Size", "Sort files by size.", true)}</span>
+     <span></span>`,
     diskLoadingBody("files", 8)
   );
-}
-
-async function showSelectedDiskItem() {
-  const selected = currentDiskSelection();
-  if (selected.length !== 1) return;
-  await invoke("reveal_path", { path: selected[0].path });
 }
 
 async function recycleSelectedDiskItems() {
@@ -3680,9 +3910,6 @@ document.querySelector(".disk-search-card")?.addEventListener("change", (e) => {
   }
 });
 
-document.getElementById("btn-disk-show")?.addEventListener("click", () => {
-  showSelectedDiskItem().catch((err) => showToast(String(err), "error"));
-});
 document.getElementById("btn-disk-recycle")?.addEventListener("click", () => {
   recycleSelectedDiskItems().catch((err) => showToast(String(err), "error"));
 });
@@ -3852,6 +4079,30 @@ function setHoursValue(hours) {
     const option = document.createElement("option");
     option.value = String(n);
     option.textContent = formatHoursLabel(n);
+    const next = [...select.options].find((opt) => Number(opt.value) > n);
+    select.insertBefore(option, next || null);
+  }
+  select.value = String(n);
+}
+
+function formatWatchdogIntervalLabel(seconds) {
+  const n = Number(seconds) || 60;
+  if (n < 60) return n === 1 ? "Every 1 second" : `Every ${n} seconds`;
+  if (n % 60 === 0) {
+    const minutes = n / 60;
+    return minutes === 1 ? "Every 1 minute" : `Every ${minutes} minutes`;
+  }
+  return `Every ${n} seconds`;
+}
+
+function setWatchdogIntervalValue(seconds) {
+  const n = Math.min(3600, Math.max(15, Number(seconds) || 60));
+  const select = document.getElementById("set-watchdog-interval");
+  if (!select) return;
+  if (![...select.options].some((opt) => Number(opt.value) === n)) {
+    const option = document.createElement("option");
+    option.value = String(n);
+    option.textContent = formatWatchdogIntervalLabel(n);
     const next = [...select.options].find((opt) => Number(opt.value) > n);
     select.insertBefore(option, next || null);
   }
@@ -4103,6 +4354,7 @@ async function loadSettingsForm() {
     document.getElementById("set-notify").checked = s.notifications_enabled;
     document.getElementById("set-restore").checked = s.restore_point_before_updates;
     setHoursValue(s.background_check_hours);
+    setWatchdogIntervalValue(s.watchdog_interval_seconds);
     applyAppearanceForm(s);
   } catch (err) {
     showToast(`Could not load settings: ${err}`, "error");
@@ -4135,12 +4387,14 @@ function applyAppearanceForm(s) {
 
 async function saveSettingsFromForm(showSuccess = false) {
   const hours = parseInt(document.getElementById("set-hours").value, 10);
+  const watchdogSeconds = parseInt(document.getElementById("set-watchdog-interval").value, 10);
   const settings = {
     autostart: document.getElementById("set-autostart").checked,
     close_to_tray: document.getElementById("set-tray").checked,
     notifications_enabled: document.getElementById("set-notify").checked,
     restore_point_before_updates: document.getElementById("set-restore").checked,
     background_check_hours: Number.isFinite(hours) && hours > 0 ? hours : 6,
+    watchdog_interval_seconds: Number.isFinite(watchdogSeconds) && watchdogSeconds > 0 ? watchdogSeconds : 60,
     theme_mode: getChoice("set-theme", "system"),
     color_mode: getChoice("set-color", "system"),
     custom_accent: document.getElementById("set-custom-color")?.value || "#0078d4",
@@ -4184,7 +4438,7 @@ document.getElementById("task-search").addEventListener("keydown", (e) => {
   }
 });
 
-["set-autostart", "set-tray", "set-notify", "set-restore", "set-hours"].forEach((id) => {
+["set-autostart", "set-tray", "set-notify", "set-restore", "set-hours", "set-watchdog-interval"].forEach((id) => {
   document.getElementById(id).addEventListener("change", () => saveSettingsFromForm());
 });
 document.querySelectorAll("#set-theme .choice-btn, #set-color .choice-btn").forEach((btn) => {
@@ -4375,7 +4629,7 @@ function applyStaticTooltips() {
     ["#btn-disk-scan", "Scan using the selected Disk Search mode."],
     ["#btn-disk-stop", "Stop the current disk search."],
     ["#disk-search-selected-count", "How many rows are selected, and the total size Recycle would move."],
-    ["#btn-disk-show", "Open the selected file or folder in File Explorer. Select one row first."],
+    [".disk-table-row .icon-btn[data-reveal]", "Open this folder in File Explorer."],
     ["#btn-disk-ignore", "Hide the selected leftover folders from future scans. They stay on disk. Ignore is remembered after you close PC Care."],
     ["#btn-disk-recycle", "Move the selected files or folders to the Recycle Bin. PC Care will ask first."],
     ["#tab-tools h1", "Integration checks, monitored tasks, and restore points."],
@@ -4393,6 +4647,7 @@ function applyStaticTooltips() {
     ["#set-notify", "Show desktop notifications for new updates, new startup items, and watchdog events."],
     ["#set-restore", "Create a restore point before bulk app updates. This needs Administrator."],
     ["#set-hours", "How often PC Care checks for updates and new startup items in the background. The change saves immediately."],
+    ["#set-watchdog-interval", "How often PC Care looks to see whether watched background apps are still running. The change saves immediately."],
     ["#restore-status", "Whether System Protection is on, and when the last restore point was made."],
     ["#btn-restore-point", "Create a Windows restore point now. This needs Administrator and System Protection."],
     ["#btn-export", "Save PC Care settings to a file so you can restore them later."],
@@ -4408,7 +4663,7 @@ function applyStaticTooltips() {
     ["#tab-about h1", "The version, Git repository, MIT license, and open-source libraries."],
     ["#about-version", "The installed PC Care version."],
     ["#btn-copy-system-info", "Copy the PC Care version and this PC's system details."],
-    ["#btn-about-check-updates", "Open the PC Care releases page on GitHub."],
+    ["#btn-about-check-updates", "Check GitHub and install a newer PC Care release."],
     ["#about-contributors h2", "The Git remote, clone URL, default branch, and commit history."],
     [".about-person-link", "Open this contributor's GitHub page."],
     ["#about-contributors .about-repo[data-open-url='https://github.com/JiveTurkey80/pc-care/issues']", "Open the issue tracker on GitHub."],
@@ -4504,15 +4759,26 @@ function applyStaticTooltips() {
   if (timeLabel) timeLabel.title = "Pick the time weekly maintenance should run.";
   const tasksLabel = document.querySelectorAll("#tab-schedule .field > label")[2];
   if (tasksLabel) tasksLabel.title = "Choose which cleanup and update tasks weekly maintenance should run.";
-  const hoursLabel = document.querySelector("#tab-settings .tools-hours-field > label");
+  const hoursLabel = document.querySelector('#tab-settings label[for="set-hours"]');
   if (hoursLabel) hoursLabel.title = "How often PC Care checks in the background.";
+  const watchdogLabel = document.querySelector('#tab-settings label[for="set-watchdog-interval"]');
+  if (watchdogLabel) watchdogLabel.title = "How often PC Care looks for watched background apps.";
 
   refreshScheduleToggleTip(document.getElementById("sched-enabled"));
   refreshScheduleToggleTip(document.getElementById("sched-ac-only"));
   refreshScheduleToggleTip(document.getElementById("sched-skip-fullscreen"));
 }
 
+document.addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-table-sort]");
+  if (!btn) return;
+  setTableSort(btn.dataset.tableSort, btn.dataset.sortKey);
+  applyTableSort(btn.dataset.tableSort);
+});
+
 applyStaticTooltips();
 setDiskSearchMode("files");
 renderLargeFileScan(null);
 renderLeftoverScan(null);
+renderAboutLibHead();
+renderScheduleLogHead();

@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod app_update;
 mod cleaner;
 mod config;
 mod disk;
@@ -99,25 +100,37 @@ fn run_background_check(app: &AppHandle) -> BackgroundStatus {
 }
 
 fn spawn_background(app: AppHandle) {
+    watchdog::remember_running();
     std::thread::spawn(move || {
-        std::thread::sleep(Duration::from_secs(45));
+        let started = Instant::now();
+        let mut last_watchdog: Option<Instant> = None;
         let mut last_check: Option<Instant> = None;
         loop {
-            for event in watchdog::tick() {
-                notify(&app, "PC Care watchdog", &event);
+            let cfg = config::load_config();
+            let watchdog_secs = cfg.watchdog_interval_seconds.clamp(15, 3600) as u64;
+            let watchdog_due = match last_watchdog {
+                None => true,
+                Some(t) => t.elapsed() >= Duration::from_secs(watchdog_secs),
+            };
+            if watchdog_due {
+                for event in watchdog::tick() {
+                    notify(&app, "PC Care watchdog", &event);
+                }
+                last_watchdog = Some(Instant::now());
             }
 
-            let hours = config::load_config().background_check_hours.max(1) as u64;
-            let due = match last_check {
-                None => true,
-                Some(t) => t.elapsed() >= Duration::from_secs(hours * 3600),
-            };
-            if due {
+            let hours = cfg.background_check_hours.max(1) as u64;
+            let check_due = started.elapsed() >= Duration::from_secs(45)
+                && match last_check {
+                    None => true,
+                    Some(t) => t.elapsed() >= Duration::from_secs(hours * 3600),
+                };
+            if check_due {
                 run_background_check(&app);
                 last_check = Some(Instant::now());
             }
 
-            std::thread::sleep(Duration::from_secs(60));
+            std::thread::sleep(Duration::from_secs(1));
         }
     });
 }
@@ -194,6 +207,7 @@ async fn update_watched_apps(apps: Vec<String>) -> Result<Vec<String>, String> {
             .filter(|s| !s.is_empty())
             .collect();
         config::save_config(&cfg)?;
+        watchdog::remember_running();
         Ok(cfg.watched_processes)
     })
     .await
@@ -402,6 +416,18 @@ fn open_google_search(query: String) -> Result<(), String> {
 #[tauri::command]
 async fn github_contributors() -> Result<Vec<github::AboutContributor>, String> {
     github::list_contributors().await
+}
+
+#[tauri::command]
+async fn check_app_release(app: AppHandle) -> Result<github::AppReleaseCheck, String> {
+    let current = app.package_info().version.to_string();
+    github::check_latest_release(&current).await
+}
+
+#[tauri::command]
+async fn install_app_release(app: AppHandle) -> Result<app_update::AppInstallResult, String> {
+    let current = app.package_info().version.to_string();
+    app_update::install_latest_release(app, &current).await
 }
 
 #[tauri::command]
@@ -688,6 +714,8 @@ fn main() {
             startup_target_path,
             open_google_search,
             github_contributors,
+            check_app_release,
+            install_app_release,
             open_https_url,
             get_schedule,
             save_schedule,

@@ -12,7 +12,7 @@ Grab the latest standalone executable or installer from the [**Releases**](https
 
 ### System Overview & Process Watchdog
 - Live memory usage, system uptime, OS build details, pending-reboot detection, and per-drive capacity bars (including one-click reconnect for disconnected mapped network drives).
-- **Watched Background Apps:** Monitor key background utilities (e.g., `Everything`, `FanControl`, `windhawk`, `RTSS`) and optionally auto-restart them if they stop running.
+- **Watched Background Apps:** Monitor key background utilities (e.g., `Everything`, `FanControl`, `windhawk`, `RTSS`) and optionally auto-restart them if they stop running. How often PC Care looks for those apps is set in Settings.
 
 ### App Updates (`winget`)
 - Scans installed software for available updates via Windows Package Manager (`winget`).
@@ -41,6 +41,7 @@ Grab the latest standalone executable or installer from the [**Releases**](https
 - **Integration Health:** Diagnoses `Everything` and `Windhawk` status (including checking `explorer-details-better-file-sizes` settings to prevent File Explorer freezes).
 - **Monitored Scheduled Tasks:** Tracks custom Windows Scheduled Tasks (state, last run time, exit code) with one-click manual start.
 - **Safety & Portability:** Create manual System Restore Points, relaunch elevated as Administrator when needed, and export/import your PC Care configuration JSON across Windows installs.
+- **About:** Check GitHub for a newer PC Care release from the About tab. If a newer release is there, PC Care downloads it, checks the SHA-256 hash, and installs it.
 
 ---
 

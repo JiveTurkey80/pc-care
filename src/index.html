@@ -510,9 +510,9 @@
             </div>
             <div class="maint-log-table">
               <div class="maint-log-head">
-                <span><span class="material-symbols-outlined ui-icon" aria-hidden="true">info</span>Type</span>
-                <span><span class="material-symbols-outlined ui-icon" aria-hidden="true">list</span>Message</span>
-                <span><span class="material-symbols-outlined ui-icon" aria-hidden="true">schedule</span>Time</span>
+                <span><button type="button" class="col-sort" data-table-sort="logs" data-sort-key="type" title="Sort by log type."><span class="material-symbols-outlined ui-icon" aria-hidden="true">info</span>Type</button></span>
+                <span><button type="button" class="col-sort" data-table-sort="logs" data-sort-key="message" title="Sort by message."><span class="material-symbols-outlined ui-icon" aria-hidden="true">list</span>Message</button></span>
+                <span><button type="button" class="col-sort col-sort-end" data-table-sort="logs" data-sort-key="time" title="Sort by time."><span class="material-symbols-outlined ui-icon" aria-hidden="true">schedule</span>Time</button></span>
               </div>
               <div id="maintenance-log" class="maint-log-list">
                 <div class="loading-panel">
@@ -638,9 +638,6 @@
           <div class="disk-search-actions" id="disk-search-actions">
             <span class="muted" id="disk-search-selected-count">0 selected, 0 B</span>
             <div class="disk-search-action-btns">
-              <button type="button" class="btn btn-secondary btn-sm" id="btn-disk-show" disabled>
-                <span class="material-symbols-outlined ui-icon" aria-hidden="true">folder</span>Show
-              </button>
               <button type="button" class="btn btn-ghost btn-sm hidden" id="btn-disk-ignore" disabled>
                 <span class="material-symbols-outlined ui-icon" aria-hidden="true">block</span>Ignore
               </button>
@@ -713,6 +710,17 @@
                 <option value="24">Every 24 hours</option>
               </select>
             </div>
+            <div class="field tools-hours-field">
+              <label for="set-watchdog-interval"><span class="material-symbols-outlined ui-icon" aria-hidden="true">visibility</span>Watched app check interval</label>
+              <select id="set-watchdog-interval">
+                <option value="15">Every 15 seconds</option>
+                <option value="30">Every 30 seconds</option>
+                <option value="60" selected>Every 1 minute</option>
+                <option value="120">Every 2 minutes</option>
+                <option value="300">Every 5 minutes</option>
+                <option value="600">Every 10 minutes</option>
+              </select>
+            </div>
           </div>
 
           <div class="card">
@@ -780,10 +788,11 @@
               <span class="pill pill-muted" title="The Windows side is Rust. The window is HTML, CSS, and JavaScript.">Rust · HTML/CSS/JS</span>
             </div>
             <p class="about-lead">Native Windows maintenance utility built with Rust and a lightweight web UI.</p>
+            <p class="about-release-status hidden" id="about-release-status"></p>
           </div>
           <div class="about-hero-actions">
-            <button type="button" class="btn btn-primary" id="btn-about-check-updates" title="Open the PC Care releases page on GitHub.">
-              <span class="material-symbols-outlined ui-icon" aria-hidden="true">refresh</span>Check for Updates
+            <button type="button" class="btn btn-primary" id="btn-about-check-updates" title="Check GitHub and install a newer PC Care release.">
+              <span class="material-symbols-outlined ui-icon" aria-hidden="true">refresh</span><span id="about-check-updates-label">Check for Updates</span>
             </button>
             <button type="button" class="btn btn-secondary" data-open-url="https://github.com/JiveTurkey80/pc-care" title="Open the Git repository on GitHub.">
               <svg class="ui-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/></svg>GitHub
@@ -899,9 +908,9 @@ SOFTWARE.</pre>
           </div>
           <div class="about-table" id="about-lib-table">
             <div class="about-table-head">
-              <span>Library</span>
-              <span>Version</span>
-              <span>License</span>
+              <span><button type="button" class="col-sort" data-table-sort="libraries" data-sort-key="name" title="Sort by library name.">Library</button></span>
+              <span><button type="button" class="col-sort" data-table-sort="libraries" data-sort-key="version" title="Sort by version.">Version</button></span>
+              <span><button type="button" class="col-sort" data-table-sort="libraries" data-sort-key="license" title="Sort by license.">License</button></span>
             </div>
             <div class="about-table-body">
             <div class="about-table-row" data-lib-kind="rust" data-lib-text="tauri window tray commands apache mit">

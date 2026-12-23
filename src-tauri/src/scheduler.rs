@@ -72,15 +72,19 @@ if ($t) {{
         .filter(|s| !s.is_empty())
         .and_then(|s| serde_json::from_str::<RawTaskInfo>(&s).ok());
 
+    let saved_day = crate::config::canonical_week_day(&cfg.weekly_day);
     let (enabled, day_of_week, time, next_run, last_run) = match parsed {
         Some(p) => (
             p.enabled,
-            p.day.unwrap_or_else(|| "Sunday".to_string()),
+            p.day
+                .as_deref()
+                .and_then(crate::config::parse_week_day)
+                .unwrap_or(saved_day),
             p.time.unwrap_or_else(|| "10:00".to_string()),
             p.next_run,
             p.last_run,
         ),
-        None => (false, "Sunday".to_string(), "10:00".to_string(), None, None),
+        None => (false, saved_day, "10:00".to_string(), None, None),
     };
 
     ScheduleStatus {
@@ -107,6 +111,7 @@ pub fn set_weekly_schedule(
     let mut cfg = load_config();
     cfg.weekly_cleanup_categories = cleanup_categories;
     cfg.weekly_run_updates = run_updates;
+    cfg.weekly_day = crate::config::canonical_week_day(&day_of_week);
     crate::config::sanitize_config(&mut cfg);
     save_config(&cfg)?;
 
@@ -120,20 +125,7 @@ pub fn set_weekly_schedule(
         return Ok(get_schedule_status());
     }
 
-    let valid_days = [
-        "Sunday",
-        "Monday",
-        "Tuesday",
-        "Wednesday",
-        "Thursday",
-        "Friday",
-        "Saturday",
-    ];
-    let day = valid_days
-        .iter()
-        .find(|d| d.eq_ignore_ascii_case(&day_of_week))
-        .copied()
-        .unwrap_or("Sunday");
+    let day = cfg.weekly_day.clone();
 
     let time_ok = time.len() == 5
         && time.as_bytes().get(2) == Some(&b':')
@@ -145,7 +137,7 @@ pub fn set_weekly_schedule(
         return Err("Time must be HH:MM in 24-hour format.".to_string());
     }
 
-    register_weekly_task(day, &time, cfg.weekly_ac_only)?;
+    register_weekly_task(&day, &time, cfg.weekly_ac_only)?;
     append_log(&format!(
         "Weekly scheduled maintenance set for {} at {}.",
         day, time
@@ -204,7 +196,8 @@ pub fn set_schedule_conditions(ac_only: bool, skip_fullscreen: bool) -> Result<S
 
     let status = get_schedule_status();
     if status.enabled {
-        register_weekly_task(&status.day_of_week, &status.time, ac_only)?;
+        let day = crate::config::canonical_week_day(&status.day_of_week);
+        register_weekly_task(&day, &status.time, ac_only)?;
         return Ok(get_schedule_status());
     }
     Ok(status)
