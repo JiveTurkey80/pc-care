@@ -39,10 +39,10 @@ $product = "PC Care"
 $cargoExe = Join-Path $ProjectRoot "src-tauri\target\release\pc-care.exe"
 $namedExe = Join-Path $ProjectRoot "src-tauri\target\release\PC Care.exe"
 $sourceExe = $null
-if (Test-Path -LiteralPath $namedExe) {
-    $sourceExe = $namedExe
-} elseif (Test-Path -LiteralPath $cargoExe) {
+if (Test-Path -LiteralPath $cargoExe) {
     $sourceExe = $cargoExe
+} elseif (Test-Path -LiteralPath $namedExe) {
+    $sourceExe = $namedExe
 } else {
     throw "Release exe missing. Run build.bat first."
 }

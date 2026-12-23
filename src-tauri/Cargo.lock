@@ -2454,7 +2454,7 @@ dependencies = [
 
 [[package]]
 name = "pc-care"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "chrono",
  "png 0.17.16",

@@ -116,8 +116,8 @@ pub fn reveal_path(path: String) -> Result<(), String> {
     Ok(())
 }
 
-pub fn recycle_path(path: String) -> Result<(), String> {
-    let original = PathBuf::from(&path);
+fn validate_recycle_target(path: &str) -> Result<PathBuf, String> {
+    let original = PathBuf::from(path);
     if !original.exists() {
         return Err("Path no longer exists".to_string());
     }
@@ -129,6 +129,53 @@ pub fn recycle_path(path: String) -> Result<(), String> {
     if is_reparse_point(&resolved) || is_protected_recycle_path(&resolved) {
         return Err("This location is protected and cannot be removed from here.".to_string());
     }
+    Ok(resolved)
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct RecycleSummary {
+    pub moved: u32,
+    pub failed: Vec<String>,
+}
+
+pub fn recycle_paths(paths: Vec<String>) -> Result<RecycleSummary, String> {
+    let mut failed = Vec::new();
+    let mut targets = Vec::new();
+    for raw in paths {
+        match validate_recycle_target(&raw) {
+            Ok(resolved) => targets.push(resolved.to_string_lossy().to_string()),
+            Err(e) => failed.push(format!("{}: {}", raw, e)),
+        }
+    }
+    if targets.is_empty() {
+        return Ok(RecycleSummary { moved: 0, failed });
+    }
+
+    let items = targets
+        .iter()
+        .map(|p| format!("'{}'", ps_quote(p)))
+        .collect::<Vec<_>>()
+        .join(",");
+    let script = format!(
+        "Add-Type -AssemblyName Microsoft.VisualBasic; foreach ($p in @({})) {{ try {{ [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile($p,'OnlyErrorDialogs','SendToRecycleBin') }} catch {{}} }}",
+        items
+    );
+    run_powershell(&script)?;
+
+    let mut moved = 0u32;
+    for target in targets {
+        if Path::new(&target).exists() {
+            failed.push(format!("{}: Windows did not move that item to the Recycle Bin.", target));
+        } else {
+            moved += 1;
+            append_log(&format!("Sent to Recycle Bin: {}", target));
+        }
+    }
+    Ok(RecycleSummary { moved, failed })
+}
+
+pub fn recycle_path(path: String) -> Result<(), String> {
+    let resolved = validate_recycle_target(&path)?;
 
     let method = if resolved.is_dir() {
         "DeleteDirectory"

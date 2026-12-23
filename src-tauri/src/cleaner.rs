@@ -1,16 +1,33 @@
 use crate::config::{
     append_log, canonical_existing, is_forbidden_clean_root, is_reparse_point, is_under_or_equal,
-    load_config, path_key, run_powershell, save_config,
+    load_config, path_key, run_powershell, save_config, CREATE_NO_WINDOW,
 };
 use chrono::Local;
 use serde::{Deserialize, Serialize};
 use std::ffi::OsStr;
 use std::fs;
 use std::os::windows::ffi::OsStrExt;
+use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
 use walkdir::WalkDir;
 use windows::core::PCWSTR;
 use windows::Win32::Storage::FileSystem::{MoveFileExW, MOVEFILE_DELAY_UNTIL_REBOOT};
+use winreg::enums::*;
+use winreg::RegKey;
+
+const VOLUME_CACHES: &str = r"SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\VolumeCaches";
+const CLEANMGR_FLAG: &str = "StateFlags0047";
+const CLEANMGR_SAGESET: u32 = 47;
+const CLEANUP_IDS: &[&str] = &[
+    "user_temp",
+    "recycle_bin",
+    "shader_cache",
+    "windows_temp",
+    "windows_update",
+    "dev_caches",
+    "delivery_optimization",
+    "windows_old",
+];
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CleanupCategory {
@@ -30,6 +47,8 @@ pub struct CleanupResult {
     pub files_skipped: u64,
     pub files_scheduled: u64,
     pub total_lifetime_freed: u64,
+    #[serde(default)]
+    pub notes: Vec<String>,
 }
 
 fn existing_canonical(path: PathBuf) -> Option<PathBuf> {
@@ -135,6 +154,16 @@ fn category_paths(id: &str) -> Vec<PathBuf> {
                 out.push(p);
             }
             out
+        }
+        "delivery_optimization" => {
+            let base = PathBuf::from(&windir)
+                .join(r"ServiceProfiles\NetworkService\AppData\Local\Microsoft\Windows\DeliveryOptimization");
+            safe_child(&base, &base.join("Cache")).into_iter().collect()
+        }
+        "windows_old" => {
+            let drive = std::env::var("SystemDrive").unwrap_or_else(|_| "C:".to_string());
+            let old = PathBuf::from(format!(r"{}\Windows.old", drive));
+            existing_canonical(old).into_iter().collect()
         }
         _ => Vec::new(),
     };
@@ -294,6 +323,18 @@ pub fn scan_cleanup_categories() -> Vec<CleanupCategory> {
             "npm, pip, and Cargo registry download caches",
             false,
         ),
+        (
+            "delivery_optimization",
+            "Delivery Optimization Cache",
+            "Windows Update peer-download cache. Rebuilt as needed (needs Admin)",
+            false,
+        ),
+        (
+            "windows_old",
+            "Previous Windows Install",
+            "Windows.old from the last upgrade. You cannot roll back afterward (needs Admin)",
+            false,
+        ),
     ];
 
     defs.into_iter()
@@ -326,23 +367,65 @@ pub fn scan_cleanup_categories() -> Vec<CleanupCategory> {
         .collect()
 }
 
+fn cleanmgr_key(id: &str) -> Option<&'static str> {
+    match id {
+        "windows_old" => Some("Previous Installations"),
+        "delivery_optimization" => Some("Delivery Optimization Files"),
+        _ => None,
+    }
+}
+
+fn run_cleanmgr(keys: &[&str]) -> Result<(), String> {
+    let hklm = RegKey::predef(HKEY_LOCAL_MACHINE);
+    let caches = hklm
+        .open_subkey_with_flags(VOLUME_CACHES, KEY_READ | KEY_SET_VALUE)
+        .map_err(|_| "Requires Administrator privileges.".to_string())?;
+    let names: Vec<String> = caches.enum_keys().flatten().collect();
+    for name in &names {
+        let wanted = keys.iter().any(|k| k.eq_ignore_ascii_case(name));
+        if let Ok(sub) = caches.open_subkey_with_flags(name, KEY_SET_VALUE) {
+            let flag: u32 = if wanted { 2 } else { 0 };
+            let _ = sub.set_value(CLEANMGR_FLAG, &flag);
+        }
+    }
+
+    let status = std::process::Command::new("cleanmgr.exe")
+        .arg(format!("/sagerun:{}", CLEANMGR_SAGESET))
+        .creation_flags(CREATE_NO_WINDOW)
+        .status();
+
+    for name in &names {
+        if let Ok(sub) = caches.open_subkey_with_flags(name, KEY_SET_VALUE) {
+            let _ = sub.delete_value(CLEANMGR_FLAG);
+        }
+    }
+
+    status
+        .map(|_| ())
+        .map_err(|e| format!("Could not run Windows Disk Cleanup: {}", e))
+}
+
+fn measure_ids(ids: &[String]) -> (u64, u64) {
+    let paths: Vec<PathBuf> = ids.iter().flat_map(|id| category_paths(id)).collect();
+    measure_paths(&paths)
+}
+
 pub fn run_cleanup(category_ids: Vec<String>) -> Result<CleanupResult, String> {
     let mut bytes_freed = 0u64;
     let mut files_deleted = 0u64;
     let mut files_skipped = 0u64;
     let mut files_scheduled = 0u64;
+    let mut notes: Vec<String> = Vec::new();
+    let mut disk_cleanup_ids: Vec<String> = Vec::new();
 
     for id in &category_ids {
-        if ![
-            "user_temp",
-            "recycle_bin",
-            "shader_cache",
-            "windows_temp",
-            "windows_update",
-            "dev_caches",
-        ]
-        .contains(&id.as_str())
-        {
+        if !CLEANUP_IDS.contains(&id.as_str()) {
+            continue;
+        }
+        if cleanmgr_key(id).is_some() {
+            if !disk_cleanup_ids.contains(id) {
+                disk_cleanup_ids.push(id.clone());
+            }
             continue;
         }
         if id == "recycle_bin" {
@@ -365,6 +448,26 @@ pub fn run_cleanup(category_ids: Vec<String>) -> Result<CleanupResult, String> {
         }
     }
 
+    if !disk_cleanup_ids.is_empty() {
+        let (before_bytes, before_count) = measure_ids(&disk_cleanup_ids);
+        let keys: Vec<&str> = disk_cleanup_ids
+            .iter()
+            .filter_map(|id| cleanmgr_key(id))
+            .collect();
+        match run_cleanmgr(&keys) {
+            Ok(()) => {
+                let (after_bytes, after_count) = measure_ids(&disk_cleanup_ids);
+                let freed = before_bytes.saturating_sub(after_bytes);
+                bytes_freed = bytes_freed.saturating_add(freed);
+                files_deleted = files_deleted.saturating_add(before_count.saturating_sub(after_count));
+                if freed == 0 && before_count > 0 {
+                    notes.push("Windows Disk Cleanup did not remove the previous install files. Try again or check the Disk Cleanup app.".to_string());
+                }
+            }
+            Err(e) => notes.push(e),
+        }
+    }
+
     let mut cfg = load_config();
     cfg.total_bytes_freed = cfg.total_bytes_freed.saturating_add(bytes_freed);
     cfg.last_cleanup_at = Some(Local::now().format("%Y-%m-%d %H:%M").to_string());
@@ -384,5 +487,6 @@ pub fn run_cleanup(category_ids: Vec<String>) -> Result<CleanupResult, String> {
         files_skipped,
         files_scheduled,
         total_lifetime_freed: cfg.total_bytes_freed,
+        notes,
     })
 }
